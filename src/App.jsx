@@ -4,7 +4,7 @@ import "./App.css";
 
 // Define the base URL for the Flask API
 // This is the address where thebackend (Flask) is running locally
-const API_BASE_URL = "https://my-pwa-frontend.vercel.app/";
+const API_BASE_URL = "https://my-pwa-backend-chdz.onrender.com";
 
 function App() {
   // State variables to store the messages from the backend
