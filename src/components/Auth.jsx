@@ -1,9 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import axios from "axios";
 import "./Auth.css";
 
-// Get the API URL from the environment (we'll set this up later)
-// For now, it falls back to our local server
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:5000";
 
 function Auth({ onLoginSuccess }) {
@@ -15,6 +13,13 @@ function Auth({ onLoginSuccess }) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
+  // --- Loading State ---
+  const [isLoading, setIsLoading] = useState(false);
+  const [loadingMessage, setLoadingMessage] = useState("Logging in...");
+
+  // A timer to track long waits (for cold starts)
+  const coldStartTimer = useRef(null);
+
   // Function to clear messages
   const clearMessages = () => {
     setMessage("");
@@ -23,23 +28,32 @@ function Auth({ onLoginSuccess }) {
 
   // --- Register Function ---
   const handleRegister = async (e) => {
-    e.preventDefault(); // Prevent form from refreshing the page
+    e.preventDefault();
     clearMessages();
+    setIsLoading(true); // Start loading
+    setLoadingMessage("Registering..."); // Set initial message
+
+    // Start the timer for cold start
+    coldStartTimer.current = setTimeout(() => {
+      setLoadingMessage("Waking up the server, please wait...");
+    }, 3000); // 3 seconds
 
     try {
-      // Send POST request to our register endpoint
       const response = await axios.post(`${API_BASE_URL}/api/register`, {
         email: email,
         password: password,
       });
-      setMessage(response.data.message); // Show success message
+      setMessage(response.data.message);
     } catch (err) {
-      // Handle errors (like "Email already exists")
       if (err.response && err.response.data) {
         setError(err.response.data.error);
       } else {
         setError("Registration failed. Please try again.");
       }
+    } finally {
+      // This runs whether it succeeded or failed
+      clearTimeout(coldStartTimer.current); // Stop the timer
+      setIsLoading(false); // Stop loading
     }
   };
 
@@ -47,17 +61,21 @@ function Auth({ onLoginSuccess }) {
   const handleLogin = async (e) => {
     e.preventDefault();
     clearMessages();
+    setIsLoading(true); // Start loading
+    setLoadingMessage("Logging in..."); // Set initial message
+
+    // Start the timer for cold start
+    coldStartTimer.current = setTimeout(() => {
+      setLoadingMessage("Waking up the server, please wait...");
+    }, 3000); // 3 seconds
 
     try {
-      // Send POST request to our login endpoint
       const response = await axios.post(`${API_BASE_URL}/api/login`, {
         email: email,
         password: password,
       });
 
-      // Call the function passed from App.jsx
-      // This will save the token AND update the state in App,
-      // causing the redirect.
+      // Call the function from App.jsx to log the user in
       onLoginSuccess(response.data.access_token);
     } catch (err) {
       if (err.response && err.response.data) {
@@ -65,7 +83,11 @@ function Auth({ onLoginSuccess }) {
       } else {
         setError("Login failed. Please try again.");
       }
+      setIsLoading(false); // Stop loading ONLY if login fails
+      clearTimeout(coldStartTimer.current); // Stop the timer
     }
+    /*Note: We don't set isLoading(false) on SUCCESS,
+    because the component will unmount anyway. */
   };
 
   return (
@@ -81,6 +103,7 @@ function Auth({ onLoginSuccess }) {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
+            disabled={isLoading} // Disable input when loading
           />
         </div>
 
@@ -92,21 +115,33 @@ function Auth({ onLoginSuccess }) {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Your password"
+            disabled={isLoading} // Disable input when loading
           />
         </div>
 
         <div className="button-group">
-          <button type="submit" onClick={handleLogin}>
-            Login
+          <button
+            type="submit"
+            onClick={handleLogin}
+            disabled={isLoading} // Disable button when loading
+          >
+            {/* Show loading message or default text */}
+            {isLoading ? loadingMessage : "Login"}
           </button>
-          <button type="button" onClick={handleRegister} className="secondary">
+
+          <button
+            type="button"
+            onClick={handleRegister}
+            className="secondary"
+            disabled={isLoading} // Disable button when loading
+          >
             Register
           </button>
         </div>
 
-        {/* Display success or error messages */}
-        {message && <p className="success-message">{message}</p>}
-        {error && <p className="error-message">{error}</p>}
+        {/* Show messages only when NOT loading */}
+        {!isLoading && message && <p className="success-message">{message}</p>}
+        {!isLoading && error && <p className="error-message">{error}</p>}
       </form>
     </div>
   );

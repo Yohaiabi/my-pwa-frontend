@@ -100,6 +100,20 @@
   margin-top: 1rem;
 }
 
+/* --- Disabled State for Inputs --- */
+.form-group input:disabled {
+  background-color: #4a4a4a; /* Darker gray */
+  color: #888; /* Lighter gray text */
+  cursor: not-allowed; /* Show "not allowed" cursor */
+}
+
+/* --- Disabled State for Buttons --- */
+.button-group button:disabled {
+  background-color: #333; /* Darker gray */
+  color: #777;
+  cursor: not-allowed; /* Show "not allowed" cursor */
+}
+
 /* Override browser autofill styles (which often add a white background) */
 .form-group input:-webkit-autofill,
 .form-group input:-webkit-autofill:hover,
@@ -110,4 +124,15 @@
 
   /* Also set the text color, otherwise it might be black */
   -webkit-text-fill-color: #fff !important;
+}
+
+/* --- Override autofill *only* when the input is also disabled --- */
+.form-group input:-webkit-autofill:disabled,
+.form-group input:-webkit-autofill:disabled:hover,
+.form-group input:-webkit-autofill:disabled:focus {
+  /* Use the gray "disabled" color for the background shadow */
+  box-shadow: 0 0 0 30px #4a4a4a inset !important;
+
+  /* Use the gray "disabled" text color */
+  -webkit-text-fill-color: #888 !important;
 }
