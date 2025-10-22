@@ -1,5 +1,7 @@
 .App {
-  /* This ensures the dark background covers the whole screen */
-  min-height: 100vh;
+  display: flex;
+  justify-content: center; /* Center horizontally */
+  align-items: center; /* Center vertically */
   width: 100%;
+  min-height: 100%; /* Take 100% height from the #root parent */
 }

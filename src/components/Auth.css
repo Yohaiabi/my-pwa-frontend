@@ -1,9 +1,7 @@
 .auth-container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 80vh;
-  padding: 2rem;
+  /* Centering is handled by App.css, we just set the size */
+  width: 90%; /* Take 90% of the screen on mobile */
+  max-width: 400px; /* But not more than 400px on desktop */
 }
 
 .auth-form {
@@ -11,16 +9,18 @@
   padding: 2.5rem;
   border-radius: 12px;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
-  width: 100%;
-  max-width: 400px;
+  width: 100%; /* Fill 100% of the parent (.auth-container) */
   border: 1px solid #444;
+
+  /* This is the critical fix for the overflow */
+  box-sizing: border-box;
 }
 
 .auth-form h2 {
   text-align: center;
   margin-top: 0;
   margin-bottom: 1.5rem;
-  color: #f5f7fa; /* The light background color we chose */
+  color: #f5f7fa;
 }
 
 .form-group {
@@ -42,7 +42,7 @@
   border: 1px solid #555;
   background-color: #333;
   color: #fff;
-  box-sizing: border-box; /* Important for padding to work well */
+  box-sizing: border-box; /* Ensures padding doesn't break width */
 }
 
 .form-group input:focus {
