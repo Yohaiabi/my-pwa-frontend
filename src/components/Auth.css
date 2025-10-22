@@ -1,0 +1,101 @@
+.auth-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 80vh;
+  padding: 2rem;
+}
+
+.auth-form {
+  background-color: #2a2a2a; /* Dark gray background */
+  padding: 2.5rem;
+  border-radius: 12px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+  width: 100%;
+  max-width: 400px;
+  border: 1px solid #444;
+}
+
+.auth-form h2 {
+  text-align: center;
+  margin-top: 0;
+  margin-bottom: 1.5rem;
+  color: #f5f7fa; /* The light background color we chose */
+}
+
+.form-group {
+  margin-bottom: 1.25rem;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 0.9rem;
+  color: #ccc;
+}
+
+.form-group input {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  font-size: 1rem;
+  border-radius: 8px;
+  border: 1px solid #555;
+  background-color: #333;
+  color: #fff;
+  box-sizing: border-box; /* Important for padding to work well */
+}
+
+.form-group input:focus {
+  outline: none;
+  border-color: #646cff;
+  box-shadow: 0 0 0 2px rgba(100, 108, 255, 0.5);
+}
+
+.button-group {
+  display: flex;
+  gap: 1rem; /* Adds space between buttons */
+  margin-top: 1.5rem;
+}
+
+.button-group button {
+  flex: 1; /* Makes both buttons share the space equally */
+  padding: 0.75rem;
+  font-size: 1rem;
+  font-weight: 500;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+/* Primary button (Login) */
+.button-group button[type="submit"] {
+  background-color: #646cff;
+  color: white;
+}
+
+.button-group button[type="submit"]:hover {
+  background-color: #535bf2;
+}
+
+/* Secondary button (Register) */
+.button-group button.secondary {
+  background-color: #4a4a4a;
+  color: #ddd;
+}
+
+.button-group button.secondary:hover {
+  background-color: #5a5a5a;
+}
+
+.success-message {
+  color: #42b883; /* Green */
+  text-align: center;
+  margin-top: 1rem;
+}
+
+.error-message {
+  color: #ff4d4d; /* Red */
+  text-align: center;
+  margin-top: 1rem;
+}
