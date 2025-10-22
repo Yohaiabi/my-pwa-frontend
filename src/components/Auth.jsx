@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import axios from "axios";
+import "./Auth.css";
 
 // Get the API URL from the environment (we'll set this up later)
 // For now, it falls back to our local server
