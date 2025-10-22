@@ -6,7 +6,7 @@ import "./Auth.css";
 // For now, it falls back to our local server
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:5000";
 
-function Auth() {
+function Auth({ onLoginSuccess }) {
   // State for the form inputs
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -55,11 +55,10 @@ function Auth() {
         password: password,
       });
 
-      // We received a token, now we save it in the browser
-      localStorage.setItem("token", response.data.access_token);
-
-      setMessage("Login successful! Token saved.");
-      // In a real app, we would redirect the user here
+      // Call the function passed from App.jsx
+      // This will save the token AND update the state in App,
+      // causing the redirect.
+      onLoginSuccess(response.data.access_token);
     } catch (err) {
       if (err.response && err.response.data) {
         setError(err.response.data.error);

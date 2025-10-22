@@ -99,3 +99,15 @@
   text-align: center;
   margin-top: 1rem;
 }
+
+/* Override browser autofill styles (which often add a white background) */
+.form-group input:-webkit-autofill,
+.form-group input:-webkit-autofill:hover,
+.form-group input:-webkit-autofill:focus,
+.form-group input:-webkit-autofill:active {
+  /* This is the trick: Use a box-shadow to simulate the background color */
+  box-shadow: 0 0 0 30px #333 inset !important;
+
+  /* Also set the text color, otherwise it might be black */
+  -webkit-text-fill-color: #fff !important;
+}
