@@ -1,8 +1,13 @@
+// src/components/Auth.jsx
+
 import React, { useState, useRef } from "react";
 import axios from "axios";
 import "./Auth.css";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+
+// --- Email regex for client-side validation ---
+const emailRegex = /^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-]{2,}$/;
 
 function Auth({ onLoginSuccess }) {
   // State for the form inputs
@@ -35,6 +40,11 @@ function Auth({ onLoginSuccess }) {
     if (!email || !password) {
       // Check if fields are empty before starting loading or API call
       setError("Email and password are required.");
+      return; // Stop the function here
+    }
+    // --- Validate email format before API call ---
+    if (!emailRegex.test(email)) {
+      setError("Invalid email format.");
       return; // Stop the function here
     }
 
@@ -76,6 +86,11 @@ function Auth({ onLoginSuccess }) {
     if (!email || !password) {
       // Check if fields are empty before starting loading or API call
       setError("Email and password are required.");
+      return; // Stop the function here
+    }
+    // --- Validate email format before API call ---
+    if (!emailRegex.test(email)) {
+      setError("Invalid email format.");
       return; // Stop the function here
     }
 
