@@ -41,12 +41,10 @@ function Home() {
           // --- Force logout ---
           localStorage.removeItem("token");
           window.location.reload();
-        } else if (err.message === "Network Error" || !navigator.onLine) {
-          setError("Failed to fetch exercises. Check your connection.");
         } else {
-          setError("Failed to load exercises.");
+          // Simplified general error handling for fetch
+          setError("Failed to load exercises. Please try again.");
         }
-        setExercises([]); // Clear exercises on error
       } finally {
         setIsLoading(false); // Stop loading state
       }
@@ -68,8 +66,7 @@ function Home() {
       setError("Exercise name cannot be empty.");
       return;
     }
-    // Consider adding a loading state here too if needed
-    setError(""); // Clear previous errors
+    setError(""); // Clear previous errors BEFORE making the request
 
     try {
       const token = localStorage.getItem("token");
@@ -84,7 +81,8 @@ function Home() {
         }
       );
 
-      // Add the new exercise to the list shown on screen immediately
+      /* Add the new exercise to the list shown on screen immediately
+         Make sure to handle potential duplicates visually if needed, though DB prevents it */
       setExercises(
         [...exercises, response.data].sort((a, b) =>
           a.name.localeCompare(b.name)
@@ -94,23 +92,27 @@ function Home() {
     } catch (err) {
       console.error("Error adding exercise:", err);
       // Check for specific server errors first
+      let errorMessage = "Failed to add exercise. Please try again."; // Default message
       if (err.response && err.response.status === 409) {
         // Specific error for duplicate exercise name
-        setError(err.response.data.error);
+        errorMessage = err.response.data.error;
       } else if (err.response && err.response.status === 401) {
         // Handle unauthorized error (e.g., expired token)
-        setError("Session expired. Please log out and log back in.");
-      } else {
-        // General error (could be network, server 500, etc.)
-        setError("Failed to add exercise. Please try again.");
+        errorMessage = "Session expired. Please log out and log back in.";
+        // Force logout on auth error during add
+        localStorage.removeItem("token");
+        window.location.reload();
       }
+      setError(errorMessage);
+      // *** Ensure setExercises is NOT called here on error ***
     }
   };
 
   // --- Function to handle deleting an exercise ---
   const handleDeleteExercise = async (exerciseId) => {
     // Add a confirmation dialog
-    if (!window.confirm(`Are you sure?`)) {
+    if (!window.confirm(`Are you sure you want to delete this exercise?`)) {
+      // Added text for clarity
       return;
     }
     setError(""); // Clear previous errors
@@ -128,17 +130,19 @@ function Home() {
       setExercises(exercises.filter((ex) => ex.id !== exerciseId));
     } catch (err) {
       console.error("Error deleting exercise:", err);
+      // Check for specific server errors first
+      let errorMessage = "Failed to delete exercise. Please try again."; // Default message
       if (err.response && err.response.status === 401) {
-        setError("Session expired. Please log out and log back in.");
+        errorMessage = "Session expired. Please log out and log back in.";
+        // Force logout on auth error during delete
+        localStorage.removeItem("token");
+        window.location.reload();
       } else if (err.response && err.response.status === 404) {
-        setError("Exercise not found or already deleted.");
+        errorMessage = "Exercise not found or already deleted.";
         // Remove from list if server says not found
-        setExercises(exercises.filter((ex) => ex.id !== exerciseId));
-      } else if (err.message === "Network Error" || !navigator.onLine) {
-        setError("Failed to delete exercise. Check your connection.");
-      } else {
-        setError("Failed to delete exercise.");
+        setExercises(exercises.filter((ex) => ex.id !== exerciseId)); // Sync UI if 404
       }
+      setError(errorMessage);
     }
   };
 
@@ -153,40 +157,47 @@ function Home() {
 
       <div className="exercises-section">
         <h2>Your Exercises</h2>
-        {isLoading && <p>Loading exercises...</p>}
-        {error && <p className="error-message">{error}</p>}
-        {!isLoading && !error && (
-          <ul>
-            {exercises.length === 0 ? (
-              <p>You haven't added any exercises yet.</p>
-            ) : (
-              exercises.map((exercise) => (
-                <li key={exercise.id}>
-                  <span>{exercise.name}</span>
-                  {/* NEW: Delete button */}
-                  <button
-                    onClick={() => handleDeleteExercise(exercise.id)}
-                    className="delete-button"
-                  >
-                    Delete
-                  </button>
-                </li>
-              ))
-            )}
-          </ul>
+        {/* Display loading indicator OR the list/empty message */}
+        {isLoading ? (
+          <p>Loading exercises...</p>
+        ) : (
+          <>
+            {" "}
+            {/* Use Fragment to group elements */}
+            <ul>
+              {exercises.length === 0 && !error ? ( // Show only if no error and empty
+                <p>You haven't added any exercises yet.</p>
+              ) : (
+                exercises.map((exercise) => (
+                  <li key={exercise.id}>
+                    <span>{exercise.name}</span>
+                    <button
+                      onClick={() => handleDeleteExercise(exercise.id)}
+                      className="delete-button"
+                    >
+                      Delete
+                    </button>
+                  </li>
+                ))
+              )}
+            </ul>
+            {/* --- Add Exercise Form --- */}
+            {/* Render form only when not initially loading and no critical fetch error occurred */}
+            {/* If there's an error state, display it distinctly */}
+            {error && <p className="error-message">{error}</p>}
+            {/* Form section */}
+            <form onSubmit={handleAddExercise} className="add-exercise-form">
+              <input
+                type="text"
+                value={newExerciseName}
+                onChange={(e) => setNewExerciseName(e.target.value)}
+                placeholder="New exercise name"
+              />
+              <button type="submit">Add Exercise</button>
+            </form>
+          </>
         )}
-        {/* --- Add Exercise Form --- */}
-        <form onSubmit={handleAddExercise} className="add-exercise-form">
-          <input
-            type="text"
-            value={newExerciseName}
-            onChange={(e) => setNewExerciseName(e.target.value)}
-            placeholder="New exercise name"
-          />
-          <button type="submit">Add Exercise</button>
-        </form>
       </div>
-      {/* We will add the "Add Exercise" form here later */}
     </div>
   );
 }
