@@ -93,12 +93,16 @@ function Home() {
       setNewExerciseName(""); // Clear the input field
     } catch (err) {
       console.error("Error adding exercise:", err);
-      if (err.response && err.response.status === 401) {
+      // Check for specific server errors first
+      if (err.response && err.response.status === 409) {
+        // Specific error for duplicate exercise name
+        setError(err.response.data.error);
+      } else if (err.response && err.response.status === 401) {
+        // Handle unauthorized error (e.g., expired token)
         setError("Session expired. Please log out and log back in.");
-      } else if (err.message === "Network Error" || !navigator.onLine) {
-        setError("Failed to add exercise. Check your connection.");
       } else {
-        setError("Failed to add exercise.");
+        // General error (could be network, server 500, etc.)
+        setError("Failed to add exercise. Please try again.");
       }
     }
   };
