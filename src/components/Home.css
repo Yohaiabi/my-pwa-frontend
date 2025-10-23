@@ -1,0 +1,27 @@
+/* Delete button */
+.exercises-section li {
+  display: flex; /* Arrange name and button side-by-side */
+  justify-content: space-between; /* Push them to opposite ends */
+  align-items: center; /* Vertically align them */
+  padding: 0.5rem 0; /* Add some vertical spacing */
+  border-bottom: 1px solid #444; /* Separator line */
+}
+
+.exercises-section li:last-child {
+  border-bottom: none; /* Remove line from last item */
+}
+
+.delete-button {
+  background-color: #ff4d4d; /* Red background */
+  color: white;
+  border: none;
+  padding: 0.3rem 0.6rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.8em;
+  margin-left: 1rem; /* Space between name and button */
+}
+
+.delete-button:hover {
+  background-color: #e60000; /* Darker red on hover */
+}
