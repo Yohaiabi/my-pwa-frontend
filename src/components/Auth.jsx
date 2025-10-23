@@ -46,16 +46,12 @@ function Auth({ onLoginSuccess }) {
       setMessage(response.data.message);
     } catch (err) {
       if (err.response && err.response.data) {
-        // Error from our server (e.g., "Email already exists")
         setError(err.response.data.error);
-      } else if (err.message === "Network Error") {
-        // Network failure
-        setError("Registeraion failed. Please check your connection.");
       } else {
-        // Other errors
         setError("Registration failed. Please try again.");
       }
     } finally {
+      // This runs whether it succeeded or failed
       clearTimeout(coldStartTimer.current); // Stop the timer
       setIsLoading(false); // Stop loading
     }
@@ -83,19 +79,14 @@ function Auth({ onLoginSuccess }) {
       onLoginSuccess(response.data.access_token);
     } catch (err) {
       if (err.response && err.response.data) {
-        // Error from our server (e.g., "Email already exists")
         setError(err.response.data.error);
-      } else if (err.message === "Network Error") {
-        // Network failure
-        setError("You are offline. Please check your connection.");
       } else {
-        // Other errors
-        setError("Login failed. Please try again later.");
+        setError("Login failed. Please try again.");
       }
       setIsLoading(false); // Stop loading ONLY if login fails
       clearTimeout(coldStartTimer.current); // Stop the timer
     }
-    /* Note: We don't set isLoading(false) on SUCCESS,
+    /*Note: We don't set isLoading(false) on SUCCESS,
     because the component will unmount anyway. */
   };
 
