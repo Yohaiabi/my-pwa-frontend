@@ -1,27 +1,124 @@
-/* Delete button */
+.home-container {
+  padding: 2rem;
+  width: 100%;
+  max-width: 600px; /* Limit overall width on larger screens */
+  margin: 0 auto; /* Center the container */
+  box-sizing: border-box;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+  border-bottom: 1px solid #555;
+  padding-bottom: 1rem;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 1.8em;
+}
+
+.logout-button {
+  background-color: #555;
+  color: white;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.9em;
+}
+
+.logout-button:hover {
+  background-color: #666;
+}
+
+.exercises-section {
+  background-color: #2a2a2a;
+  padding: 1.5rem;
+  border-radius: 8px;
+  margin-bottom: 2rem;
+  border: 1px solid #444;
+
+  /* --- Key Fixes --- */
+  width: 100%; /* Ensure it takes available width */
+  box-sizing: border-box; /* Include padding in width */
+  overflow-wrap: break-word; /* Force long text (like errors) to wrap */
+  word-wrap: break-word; /* Older equivalent */
+  /* --- End Fixes --- */
+}
+
+.exercises-section h2 {
+  margin-top: 0;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid #555;
+  padding-bottom: 0.5rem;
+}
+
+.exercises-section ul {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.5rem 0; /* Space below the list before the form */
+}
+
+/* Copied from previous suggestion for list items */
 .exercises-section li {
-  display: flex; /* Arrange name and button side-by-side */
-  justify-content: space-between; /* Push them to opposite ends */
-  align-items: center; /* Vertically align them */
-  padding: 0.5rem 0; /* Add some vertical spacing */
-  border-bottom: 1px solid #444; /* Separator line */
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #444;
 }
 
 .exercises-section li:last-child {
-  border-bottom: none; /* Remove line from last item */
+  border-bottom: none;
 }
 
 .delete-button {
-  background-color: #ff4d4d; /* Red background */
+  background-color: #ff4d4d;
   color: white;
   border: none;
   padding: 0.3rem 0.6rem;
   border-radius: 4px;
   cursor: pointer;
   font-size: 0.8em;
-  margin-left: 1rem; /* Space between name and button */
+  margin-left: 1rem;
+  white-space: nowrap; /* Prevent button text from wrapping */
 }
 
 .delete-button:hover {
-  background-color: #e60000; /* Darker red on hover */
+  background-color: #e60000;
+}
+
+/* Add Exercise Form */
+.add-exercise-form {
+  display: flex;
+  gap: 0.5rem; /* Space between input and button */
+  margin-top: 1rem; /* Space above the form */
+}
+
+.add-exercise-form input {
+  flex-grow: 1; /* Input takes remaining space */
+  padding: 0.6rem 0.8rem;
+  font-size: 0.9rem;
+  border-radius: 6px;
+  border: 1px solid #555;
+  background-color: #333;
+  color: #fff;
+}
+
+.add-exercise-form button {
+  padding: 0.6rem 1rem;
+  font-size: 0.9rem;
+  border: none;
+  border-radius: 6px;
+  background-color: #646cff;
+  color: white;
+  cursor: pointer;
+  white-space: nowrap; /* Prevent button text from wrapping */
+}
+
+.add-exercise-form button:hover {
+  background-color: #535bf2;
 }
