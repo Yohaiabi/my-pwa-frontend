@@ -5,12 +5,15 @@ import axios from "axios";
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 function Home() {
-  // --- NEW: State for exercises and loading/error ---
-  const [exercises, setExercises] = useState([]);
-  const [isLoading, setIsLoading] = useState(true); // Start in loading state
+  // --- State for loading/error ---
   const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(true); // Start in loading state
 
-  // --- NEW: Fetch exercises when the component mounts ---
+  // --- State for exercises ---
+  const [exercises, setExercises] = useState([]);
+  const [newExerciseName, setNewExerciseName] = useState("");
+
+  // --- Fetch exercises when the component mounts ---
   useEffect(() => {
     const fetchExercises = async () => {
       setIsLoading(true);
@@ -34,9 +37,9 @@ function Home() {
         console.error("Error fetching exercises:", err);
         if (err.response && err.response.status === 401) {
           setError("Session expired. Please log out and log back in.");
-          // Optionally force logout:
-          // localStorage.removeItem('token');
-          // window.location.reload();
+          // --- Force logout ---
+          localStorage.removeItem("token");
+          window.location.reload();
         } else if (err.message === "Network Error" || !navigator.onLine) {
           setError("Failed to fetch exercises. Check your connection.");
         } else {
@@ -55,6 +58,48 @@ function Home() {
     localStorage.removeItem("token");
     // Reload the page to automatically go back to the Auth screen
     window.location.reload();
+  };
+
+  // --- Function to handle adding a new exercise ---
+  const handleAddExercise = async (e) => {
+    e.preventDefault(); // Prevent page refresh
+    if (!newExerciseName.trim()) {
+      setError("Exercise name cannot be empty.");
+      return;
+    }
+    // Consider adding a loading state here too if needed
+    setError(""); // Clear previous errors
+
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) throw new Error("User not authenticated");
+
+      // Send POST request to add the exercise
+      const response = await axios.post(
+        `${API_BASE_URL}/api/exercises`,
+        { name: newExerciseName }, // Request body with the name
+        {
+          headers: { Authorization: `Bearer ${token}` }, // Auth header
+        }
+      );
+
+      // Add the new exercise to the list shown on screen immediately
+      setExercises(
+        [...exercises, response.data].sort((a, b) =>
+          a.name.localeCompare(b.name)
+        )
+      );
+      setNewExerciseName(""); // Clear the input field
+    } catch (err) {
+      console.error("Error adding exercise:", err);
+      if (err.response && err.response.status === 401) {
+        setError("Session expired. Please log out and log back in.");
+      } else if (err.message === "Network Error" || !navigator.onLine) {
+        setError("Failed to add exercise. Check your connection.");
+      } else {
+        setError("Failed to add exercise.");
+      }
+    }
   };
 
   return (
@@ -81,6 +126,16 @@ function Home() {
             )}
           </ul>
         )}
+        {/* --- Add Exercise Form --- */}
+        <form onSubmit={handleAddExercise} className="add-exercise-form">
+          <input
+            type="text"
+            value={newExerciseName}
+            onChange={(e) => setNewExerciseName(e.target.value)}
+            placeholder="New exercise name (e.g., Bench Press)"
+          />
+          <button type="submit">Add Exercise</button>
+        </form>
       </div>
       {/* We will add the "Add Exercise" form here later */}
     </div>
