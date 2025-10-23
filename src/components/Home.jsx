@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
+import "./Home.css";
 
 // Get the API URL from the environment
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
@@ -102,6 +103,41 @@ function Home() {
     }
   };
 
+  // --- Function to handle deleting an exercise ---
+  const handleDeleteExercise = async (exerciseId) => {
+    // Add a confirmation dialog
+    if (!window.confirm(`Are you sure?`)) {
+      return;
+    }
+    setError(""); // Clear previous errors
+
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) throw new Error("User not authenticated");
+
+      // Send DELETE request to the specific exercise endpoint
+      await axios.delete(`${API_BASE_URL}/api/exercises/${exerciseId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      // Remove the exercise from the list shown on screen immediately
+      setExercises(exercises.filter((ex) => ex.id !== exerciseId));
+    } catch (err) {
+      console.error("Error deleting exercise:", err);
+      if (err.response && err.response.status === 401) {
+        setError("Session expired. Please log out and log back in.");
+      } else if (err.response && err.response.status === 404) {
+        setError("Exercise not found or already deleted.");
+        // Remove from list if server says not found
+        setExercises(exercises.filter((ex) => ex.id !== exerciseId));
+      } else if (err.message === "Network Error" || !navigator.onLine) {
+        setError("Failed to delete exercise. Check your connection.");
+      } else {
+        setError("Failed to delete exercise.");
+      }
+    }
+  };
+
   return (
     <div className="home-container">
       <div className="header">
@@ -121,7 +157,16 @@ function Home() {
               <p>You haven't added any exercises yet.</p>
             ) : (
               exercises.map((exercise) => (
-                <li key={exercise.id}>{exercise.name}</li>
+                <li key={exercise.id}>
+                  <span>{exercise.name}</span>
+                  {/* NEW: Delete button */}
+                  <button
+                    onClick={() => handleDeleteExercise(exercise.id)}
+                    className="delete-button"
+                  >
+                    Delete
+                  </button>
+                </li>
               ))
             )}
           </ul>
@@ -132,7 +177,7 @@ function Home() {
             type="text"
             value={newExerciseName}
             onChange={(e) => setNewExerciseName(e.target.value)}
-            placeholder="New exercise name (e.g., Bench Press)"
+            placeholder="New exercise name"
           />
           <button type="submit">Add Exercise</button>
         </form>
