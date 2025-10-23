@@ -101,6 +101,14 @@
   margin-top: 1rem;
 }
 
+.validation-error {
+  color: #ff4d4d;
+  font-size: 0.8em;
+  margin-top: 0.3rem;
+  margin-bottom: 0;
+  text-align: left;
+}
+
 /* --- Disabled State for Inputs --- */
 .form-group input:disabled {
   background-color: #4a4a4a; /* Darker gray */
