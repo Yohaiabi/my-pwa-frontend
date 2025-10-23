@@ -125,8 +125,7 @@ function Auth({ onLoginSuccess }) {
             onClick={handleLogin}
             disabled={isLoading} // Disable button when loading
           >
-            {/* Show loading message or default text */}
-            {isLoading ? loadingMessage : "Login"}
+            Login
           </button>
 
           <button
@@ -140,6 +139,8 @@ function Auth({ onLoginSuccess }) {
         </div>
 
         {/* Show messages only when NOT loading */}
+        {/* Display loading, success, or error messages */}
+        {isLoading && <p className="loading-message">{loadingMessage}</p>}
         {!isLoading && message && <p className="success-message">{message}</p>}
         {!isLoading && error && <p className="error-message">{error}</p>}
       </form>
