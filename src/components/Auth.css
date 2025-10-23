@@ -99,6 +99,9 @@
   color: #ff4d4d; /* Red */
   text-align: center;
   margin-top: 1rem;
+  /* --- NEW LINES --- */
+  word-wrap: break-word;
+  overflow-wrap: break-word;
 }
 
 .validation-error {
