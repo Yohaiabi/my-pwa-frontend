@@ -16,6 +16,7 @@ function Auth({ onLoginSuccess }) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [emailError, setEmailError] = useState("");
+  const [passwordError, setPasswordError] = useState("");
 
   // --- Loading State ---
   const [isLoading, setIsLoading] = useState(false);
@@ -29,6 +30,7 @@ function Auth({ onLoginSuccess }) {
     setMessage("");
     setError("");
     setEmailError("");
+    setPasswordError("");
   };
 
   // --- Email Validation Function ---
@@ -42,25 +44,31 @@ function Auth({ onLoginSuccess }) {
     }
   };
 
+  // --- Password Validation Function ---
+  const validatePassword = (value) => {
+    if (!value) {
+      setPasswordError("Password is required.");
+    } else if (value.length < 8) {
+      setPasswordError("Password must be at least 8 characters long.");
+    } else if (!/\d/.test(value) || !/[a-zA-Z]/.test(value)) {
+      // Check if password contains at least one digit (\d) AND one letter ([a-zA-Z])
+      setPasswordError("Password must contain both letters and numbers.");
+    } else {
+      setPasswordError(""); // Clear error if all checks pass
+    }
+  };
+
   // --- Register Function ---
   const handleRegister = async (e) => {
     e.preventDefault();
-    clearMessages(); // Clear messages first
-
-    // --- UPDATED: Final validation before submit ---
-    validateEmail(email); // Run validation one last time
-    if (!password) {
-      // Check password separately now
-      setError("Password is required.");
-      return;
+    // ---  Validation first ---
+    validateEmail(email);
+    validatePassword(password);
+    if (emailError || passwordError) {
+      return; // Stop if email/password is invalid
     }
-    if (emailError) {
-      // Check if the email state has an error
-      // Error message is already set by validateEmail
-      return; // Stop if email is invalid
-    }
-    // --- End of updated validation ---
 
+    clearMessages(); // Clear messages
     setIsLoading(true); // Start loading only if validation passed
     setLoadingMessage("Registering..."); // Set initial message
 
@@ -93,19 +101,13 @@ function Auth({ onLoginSuccess }) {
   // --- Login Function ---
   const handleLogin = async (e) => {
     e.preventDefault();
-    clearMessages(); // Clear messages first
-
-    // --- Final validation before submit ---
-    validateEmail(email); // Run validation one last time
-    if (!password) {
-      // Check password separately now
-      setError("Password is required.");
-      return;
+    // --- Validation first ---
+    validateEmail(email);
+    validatePassword(password);
+    if (emailError || passwordError) {
+      return; // Stop if email/password is invalid
     }
-    if (emailError) {
-      // Check if the email state has an error
-      return; // Stop if email is invalid
-    }
+    clearMessages(); // Clear messages
     setIsLoading(true); // Start loading only if validation passed
     setLoadingMessage("Logging in..."); // Set initial message
 
@@ -153,6 +155,7 @@ function Auth({ onLoginSuccess }) {
             value={email}
             onChange={(e) => {
               setEmail(e.target.value);
+              setError("");
               validateEmail(e.target.value); // Validate on every change
             }}
             placeholder="you@example.com"
@@ -168,10 +171,16 @@ function Auth({ onLoginSuccess }) {
             type="password"
             id="password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              setError("");
+              validatePassword(e.target.value); // Validate on every change
+            }}
             placeholder="Your password"
             disabled={isLoading} // Disable input when loading
           />
+          {/* Display password validation error */}
+          {passwordError && <p className="validation-error">{passwordError}</p>}
         </div>
 
         <div className="button-group">
