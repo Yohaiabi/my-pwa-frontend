@@ -2,7 +2,7 @@ import React, { useState, useRef } from "react";
 import axios from "axios";
 import "./Auth.css";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:5000";
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 function Auth({ onLoginSuccess }) {
   // State for the form inputs
@@ -29,8 +29,16 @@ function Auth({ onLoginSuccess }) {
   // --- Register Function ---
   const handleRegister = async (e) => {
     e.preventDefault();
-    clearMessages();
-    setIsLoading(true); // Start loading
+    clearMessages(); // Clear messages first
+
+    // --- Client-side validation ---
+    if (!email || !password) {
+      // Check if fields are empty before starting loading or API call
+      setError("Email and password are required.");
+      return; // Stop the function here
+    }
+
+    setIsLoading(true); // Start loading only if validation passed
     setLoadingMessage("Registering..."); // Set initial message
 
     // Start the timer for cold start
@@ -43,25 +51,35 @@ function Auth({ onLoginSuccess }) {
         email: email,
         password: password,
       });
+      setError(""); // Clear potential previous error
       setMessage(response.data.message);
     } catch (err) {
+      setMessage(""); // Clear potential success message if error occurred
       if (err.response && err.response.data) {
         setError(err.response.data.error);
       } else {
-        setError("Registration failed. Please try again.");
+        // Assume network or other generic error if no response data
+        setError("Registration failed. Please try again later.");
       }
     } finally {
-      // This runs whether it succeeded or failed
       clearTimeout(coldStartTimer.current); // Stop the timer
-      setIsLoading(false); // Stop loading
+      setIsLoading(false); // Stop loading regardless of success/fail
     }
   };
 
   // --- Login Function ---
   const handleLogin = async (e) => {
     e.preventDefault();
-    clearMessages();
-    setIsLoading(true); // Start loading
+    clearMessages(); // Clear messages first
+
+    // --- Client-side validation ---
+    if (!email || !password) {
+      // Check if fields are empty before starting loading or API call
+      setError("Email and password are required.");
+      return; // Stop the function here
+    }
+
+    setIsLoading(true); // Start loading only if validation passed
     setLoadingMessage("Logging in..."); // Set initial message
 
     // Start the timer for cold start
@@ -75,15 +93,20 @@ function Auth({ onLoginSuccess }) {
         password: password,
       });
 
+      setError(""); // Clear potential previous error before calling success
       // Call the function from App.jsx to log the user in
       onLoginSuccess(response.data.access_token);
+      // No need to setIsLoading(false) here on success as component unmounts
     } catch (err) {
+      setMessage(""); // Clear potential success message if error occurred
       if (err.response && err.response.data) {
         setError(err.response.data.error);
       } else {
-        setError("Login failed. Please try again.");
+        // Assume network or other generic error if no response data
+        setError("Login failed. Please try again later.");
       }
-      setIsLoading(false); // Stop loading ONLY if login fails
+      // Stop loading ONLY if login fails (as component doesn't unmount)
+      setIsLoading(false);
       clearTimeout(coldStartTimer.current); // Stop the timer
     }
     /*Note: We don't set isLoading(false) on SUCCESS,
@@ -138,7 +161,6 @@ function Auth({ onLoginSuccess }) {
           </button>
         </div>
 
-        {/* Show messages only when NOT loading */}
         {/* Display loading, success, or error messages */}
         {isLoading && <p className="loading-message">{loadingMessage}</p>}
         {!isLoading && message && <p className="success-message">{message}</p>}
