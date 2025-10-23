@@ -1,5 +1,3 @@
-// src/components/Auth.jsx
-
 import React, { useState, useRef } from "react";
 import axios from "axios";
 import "./Auth.css";
@@ -17,6 +15,7 @@ function Auth({ onLoginSuccess }) {
   // State for messages from the server
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [emailError, setEmailError] = useState("");
 
   // --- Loading State ---
   const [isLoading, setIsLoading] = useState(false);
@@ -29,6 +28,18 @@ function Auth({ onLoginSuccess }) {
   const clearMessages = () => {
     setMessage("");
     setError("");
+    setEmailError("");
+  };
+
+  // --- Email Validation Function ---
+  const validateEmail = (value) => {
+    if (!value) {
+      setEmailError("Email is required."); // Error if empty
+    } else if (!emailRegex.test(value)) {
+      setEmailError("Invalid email format."); // Error if format is wrong
+    } else {
+      setEmailError(""); // Clear error if valid
+    }
   };
 
   // --- Register Function ---
@@ -36,17 +47,19 @@ function Auth({ onLoginSuccess }) {
     e.preventDefault();
     clearMessages(); // Clear messages first
 
-    // --- Client-side validation ---
-    if (!email || !password) {
-      // Check if fields are empty before starting loading or API call
-      setError("Email and password are required.");
-      return; // Stop the function here
+    // --- UPDATED: Final validation before submit ---
+    validateEmail(email); // Run validation one last time
+    if (!password) {
+      // Check password separately now
+      setError("Password is required.");
+      return;
     }
-    // --- Validate email format before API call ---
-    if (!emailRegex.test(email)) {
-      setError("Invalid email format.");
-      return; // Stop the function here
+    if (emailError) {
+      // Check if the email state has an error
+      // Error message is already set by validateEmail
+      return; // Stop if email is invalid
     }
+    // --- End of updated validation ---
 
     setIsLoading(true); // Start loading only if validation passed
     setLoadingMessage("Registering..."); // Set initial message
@@ -82,18 +95,17 @@ function Auth({ onLoginSuccess }) {
     e.preventDefault();
     clearMessages(); // Clear messages first
 
-    // --- Client-side validation ---
-    if (!email || !password) {
-      // Check if fields are empty before starting loading or API call
-      setError("Email and password are required.");
-      return; // Stop the function here
+    // --- Final validation before submit ---
+    validateEmail(email); // Run validation one last time
+    if (!password) {
+      // Check password separately now
+      setError("Password is required.");
+      return;
     }
-    // --- Validate email format before API call ---
-    if (!emailRegex.test(email)) {
-      setError("Invalid email format.");
-      return; // Stop the function here
+    if (emailError) {
+      // Check if the email state has an error
+      return; // Stop if email is invalid
     }
-
     setIsLoading(true); // Start loading only if validation passed
     setLoadingMessage("Logging in..."); // Set initial message
 
@@ -139,10 +151,15 @@ function Auth({ onLoginSuccess }) {
             type="email"
             id="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              validateEmail(e.target.value); // Validate on every change
+            }}
             placeholder="you@example.com"
             disabled={isLoading} // Disable input when loading
           />
+          {/* Display email validation error */}
+          {emailError && <p className="validation-error">{emailError}</p>}
         </div>
 
         <div className="form-group">
