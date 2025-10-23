@@ -2,7 +2,7 @@ import React, { useState, useRef } from "react";
 import axios from "axios";
 import "./Auth.css";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/";
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 function Auth({ onLoginSuccess }) {
   // State for the form inputs
@@ -47,11 +47,17 @@ function Auth({ onLoginSuccess }) {
     } catch (err) {
       setMessage(""); // Clear potential success message if error occurred
       if (err.response && err.response.data) {
+        // Error from our server (e.g., "Email already exists")
         setError(err.response.data.error);
-      } else if (!err.response && err.request) {
-        // Check for network errors (no response received)
+      } else if (
+        err.message === "Network Error" ||
+        !navigator.onLine ||
+        (!err.response && err.request)
+      ) {
+        // --- Triple check for network error ---
         setError("Registration failed. Please check your connection.");
       } else {
+        // Other unexpected error
         setError("Registration failed. Please try again.");
       }
     } finally {
@@ -83,11 +89,17 @@ function Auth({ onLoginSuccess }) {
     } catch (err) {
       setMessage(""); // Clear potential success message if error occurred
       if (err.response && err.response.data) {
+        // Error from our server (e.g., "Invalid email or password")
         setError(err.response.data.error);
-      } else if (!err.response && err.request) {
-        // Check for network errors (no response received)
+      } else if (
+        err.message === "Network Error" ||
+        !navigator.onLine ||
+        (!err.response && err.request)
+      ) {
+        // --- Triple check for network error ---
         setError("You are offline. Please check your connection.");
       } else {
+        // Other unexpected error
         setError("Login failed. Please try again later.");
       }
       // Ensure loading stops AFTER error is set
