@@ -12,8 +12,16 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:5000";
 
 // --- Banner Component ---
 const OfflineBanner = () => (
-  <div className="offline-banner">
-    You are currently offline. Some features may be unavailable.
+  <div className="offline-overlay">
+    {" "}
+    {/* Outer div for the semi-transparent background */}
+    <div className="offline-message">
+      {" "}
+      {/* Inner div for the centered text */}
+      You are currently offline. <br />{" "}
+      {/* Break line for better readability */}
+      Please check your connection.
+    </div>
   </div>
 );
 
