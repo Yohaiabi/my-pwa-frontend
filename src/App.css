@@ -33,3 +33,18 @@
   border: 1px solid #555;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
 }
+
+.waking-banner {
+  background-color: #ffd700;
+  color: #333;
+  padding: 0.5rem 1rem;
+  text-align: center;
+  font-size: 0.9em;
+  font-weight: 500;
+  position: sticky;
+  top: 0;
+  left: 0;
+  width: 100%;
+  box-sizing: border-box;
+  z-index: 999; /* Below the offline overlay */
+}

@@ -17,9 +17,15 @@ const OfflineBanner = () => (
   </div>
 );
 
+// --- Waking Banner Component ---
+const WakingBanner = () => (
+  <div className="waking-banner">Connecting to LiftLog server...</div>
+);
+
 function App() {
   const [token, setToken] = useState(null);
-  const { networkStatus, STATUS } = useNetworkStatus(); // Get the detailed status
+  // Get all needed values from the context
+  const { networkStatus, isReachable, STATUS } = useNetworkStatus();
 
   // Variable to check if server is potentially slow/waking
   const isServerWaking = networkStatus === STATUS.WAKING_UP;
@@ -50,13 +56,16 @@ function App() {
       {/* Show full overlay ONLY when OFFLINE */}
       {isOffline && <OfflineBanner />}
 
+      {/* Show Waking banner if WAKING_UP and not already OFFLINE */}
+      {isServerWaking && !isOffline && <WakingBanner />}
+
       {/* Existing conditional rendering for Auth/Home */}
-      {/* Pass down the waking status to child components */}
       {token ? (
-        <Home isServerWaking={isServerWaking} />
+        <Home isReachable={isReachable} isServerWaking={isServerWaking} />
       ) : (
         <Auth
           onLoginSuccess={handleLoginSuccess}
+          isReachable={isReachable}
           isServerWaking={isServerWaking}
         />
       )}

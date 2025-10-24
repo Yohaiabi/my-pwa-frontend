@@ -136,10 +136,8 @@ export const NetworkStatusProvider = ({ children }) => {
     // Run this effect only once on mount
   }, []);
 
-  // Compute the boolean reachability status based on the detailed status
-  // WAKING_UP is considered "reachable" in the sense that user action might eventually succeed
-  const isReachable =
-    networkStatus === STATUS.ONLINE || networkStatus === STATUS.WAKING_UP;
+  // only ONLINE is truly reachable for immediate actions
+  const isReachable = networkStatus === STATUS.ONLINE;
 
   // Value provided to consuming components
   const contextValue = {
