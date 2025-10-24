@@ -5,3 +5,18 @@
   width: 100%;
   min-height: 100%; /* Take 100% height from the #root parent */
 }
+
+/* --- Offline Banner Style --- */
+.offline-banner {
+  background-color: #555;
+  color: #fff;
+  padding: 0.5rem 1rem;
+  text-align: center;
+  font-size: 0.9em;
+  position: sticky; /* Make it stick to the top */
+  top: 0;
+  left: 0;
+  width: 100%;
+  box-sizing: border-box; /* Include padding in width */
+  z-index: 1000; /* Ensure it's above other content */
+}
