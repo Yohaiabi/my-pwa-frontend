@@ -7,7 +7,7 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 // --- Email regex for client-side validation ---
 const emailRegex = /^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-]{2,}$/;
 
-function Auth({ onLoginSuccess }) {
+function Auth({ onLoginSuccess, isServerWaking }) {
   // State for the form inputs
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -147,6 +147,11 @@ function Auth({ onLoginSuccess }) {
       <form className="auth-form">
         <h2>LiftLog Auth</h2>
 
+        {/* Display waking message if applicable */}
+        {isServerWaking && !isLoading && (
+          <p className="waking-message">Connecting to server...</p>
+        )}
+
         <div className="form-group">
           <label htmlFor="email">Email</label>
           <input
@@ -155,13 +160,12 @@ function Auth({ onLoginSuccess }) {
             value={email}
             onChange={(e) => {
               setEmail(e.target.value);
-              setError("");
-              validateEmail(e.target.value); // Validate on every change
+              setError(""); // Clear general error on typing
+              validateEmail(e.target.value);
             }}
             placeholder="you@example.com"
-            disabled={isLoading} // Disable input when loading
+            disabled={isLoading || isServerWaking} // Disabled condition
           />
-          {/* Display email validation error */}
           {emailError && <p className="validation-error">{emailError}</p>}
         </div>
 
@@ -173,13 +177,12 @@ function Auth({ onLoginSuccess }) {
             value={password}
             onChange={(e) => {
               setPassword(e.target.value);
-              setError("");
-              validatePassword(e.target.value); // Validate on every change
+              setError(""); // Clear general error on typing
+              validatePassword(e.target.value);
             }}
             placeholder="Your password"
-            disabled={isLoading} // Disable input when loading
+            disabled={isLoading || isServerWaking} // Disabled condition
           />
-          {/* Display password validation error */}
           {passwordError && <p className="validation-error">{passwordError}</p>}
         </div>
 
@@ -187,25 +190,31 @@ function Auth({ onLoginSuccess }) {
           <button
             type="submit"
             onClick={handleLogin}
-            disabled={isLoading} // Disable button when loading
+            disabled={isLoading || isServerWaking} // Disabled condition
           >
-            Login
+            {/* Show loading message OR default text */}
+            {isLoading ? loadingMessage : "Login"}
           </button>
 
           <button
             type="button"
             onClick={handleRegister}
             className="secondary"
-            disabled={isLoading} // Disable button when loading
+            disabled={isLoading || isServerWaking} // Disabled condition
           >
-            Register
+            {/* Show loading message OR default text */}
+            {isLoading ? loadingMessage : "Register"}
           </button>
         </div>
 
-        {/* Display loading, success, or error messages */}
+        {/* Display loading, success, or error messages (only shown when not loading) */}
         {isLoading && <p className="loading-message">{loadingMessage}</p>}
-        {!isLoading && message && <p className="success-message">{message}</p>}
-        {!isLoading && error && <p className="error-message">{error}</p>}
+        {!isLoading && !isServerWaking && message && (
+          <p className="success-message">{message}</p>
+        )}
+        {!isLoading && !isServerWaking && error && (
+          <p className="error-message">{error}</p>
+        )}
       </form>
     </div>
   );
