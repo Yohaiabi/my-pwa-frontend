@@ -95,14 +95,6 @@
   margin-top: 1rem;
 }
 
-/* Style for the server waking message */
-.waking-message {
-  color: #ffd700;
-  text-align: center;
-  margin-bottom: 1rem; /* Space below the message */
-  font-weight: 500;
-}
-
 .error-message {
   color: #ff4d4d; /* Red */
   text-align: center;

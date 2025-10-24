@@ -5,7 +5,7 @@ import "./Home.css";
 // Get the API URL from the environment
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
-function Home({ isReachable }) {
+function Home({ isServerWaking }) {
   // --- State for loading/error ---
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true); // Start in loading state
@@ -153,13 +153,19 @@ function Home({ isReachable }) {
     <div className="home-container">
       <div className="header">
         <h1>LiftLog Dashboard</h1>
-        <button onClick={handleLogout} className="logout-button">
+        <button
+          onClick={handleLogout}
+          className="logout-button"
+          disabled={isServerWaking} // Disable logout if server is waking
+        >
           Logout
         </button>
       </div>
 
-      {/* Check if the server is reachable before displaying exercises and form */}
-      {isReachable ? (
+      {/* Display Waking message OR the main content */}
+      {isServerWaking ? (
+        <p className="waking-message">Connecting to server...</p> // Display waking message prominently
+      ) : (
         <div className="exercises-section">
           <h2>Your Exercises</h2>
           {/* Display loading indicator OR the list/empty message */}
@@ -167,7 +173,9 @@ function Home({ isReachable }) {
             <p>Loading exercises...</p>
           ) : (
             <>
+              {/* Display general errors first, if any */}
               {error && <p className="error-message">{error}</p>}
+
               <ul>
                 {/* Show the 'no exercises' message if the list is empty AND there is no loading or general error */}
                 {exercises.length === 0 && !error ? (
@@ -179,6 +187,7 @@ function Home({ isReachable }) {
                       <button
                         onClick={() => handleDeleteExercise(exercise.id)}
                         className="delete-button"
+                        disabled={isServerWaking} // Disable delete if server is waking
                       >
                         Delete
                       </button>
@@ -187,25 +196,25 @@ function Home({ isReachable }) {
                 )}
               </ul>
 
-              {/* Form section: Always show the form if the server is reachable */}
+              {/* Form section */}
               <form onSubmit={handleAddExercise} className="add-exercise-form">
                 <input
                   type="text"
                   value={newExerciseName}
                   onChange={(e) => setNewExerciseName(e.target.value)}
                   placeholder="New exercise name"
+                  disabled={isServerWaking} // Disable input if server is waking
                 />
-                <button type="submit">Add Exercise</button>
+                <button
+                  type="submit"
+                  disabled={isServerWaking} // Disable button if server is waking
+                >
+                  Add Exercise
+                </button>
               </form>
             </>
           )}
         </div>
-      ) : (
-        /* If not reachable (server is down/slow) */
-        <p className="status-message">
-          Server connection problem. Please check your network or try again
-          later.
-        </p>
       )}
     </div>
   );
