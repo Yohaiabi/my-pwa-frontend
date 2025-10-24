@@ -61,14 +61,19 @@ function Home({ isServerWaking }) {
 
   // --- Function to handle adding a new exercise ---
   const handleAddExercise = async (e) => {
-    e.preventDefault();
+    e.preventDefault(); // Prevent page refresh
+
+    // Check reachability first
     if (!isReachable) {
-      // Check if server is reachable
       setError("Cannot add exercise while offline or server is waking up.");
       return;
     }
+    // Check if the input is empty AFTER checking reachability
+    if (!newExerciseName.trim()) {
+      setError("Exercise name cannot be empty.");
+      return;
+    }
     setError(""); // Clear previous errors BEFORE making the request
-
     try {
       const token = localStorage.getItem("token");
       if (!token) throw new Error("User not authenticated");
@@ -82,8 +87,7 @@ function Home({ isServerWaking }) {
         }
       );
 
-      /* Add the new exercise to the list shown on screen immediately
-         Make sure to handle potential duplicates visually if needed, though DB prevents it */
+      // Add the new exercise to the list shown on screen immediately
       setExercises(
         [...exercises, response.data].sort((a, b) =>
           a.name.localeCompare(b.name)
@@ -105,7 +109,7 @@ function Home({ isServerWaking }) {
         window.location.reload();
       }
       setError(errorMessage);
-      // *** Ensure setExercises is NOT called here on error ***
+      // Ensure setExercises is NOT called here on error
     }
   };
 
