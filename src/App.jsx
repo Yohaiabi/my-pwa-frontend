@@ -27,20 +27,20 @@ const OfflineBanner = () => (
 
 function App() {
   const [token, setToken] = useState(null);
-  const { isOnline } = useNetworkStatus(); // Use the Network hook
+  const { isServerReachable } = useNetworkStatus(); // Use the Network hook
 
   useEffect(() => {
     const storedToken = localStorage.getItem("token");
     if (storedToken) {
       setToken(storedToken);
-    } else if (isOnline) {
+    } else if (isServerReachable) {
       // Only pre-warm if online
       axios
         .get(`${API_BASE_URL}/api/test`)
         .then(() => console.log("Server pre-warm ping sent."))
         .catch((err) => console.error("Server pre-warm failed:", err.message));
     }
-  }, [isOnline]); // isOnline dependency
+  }, [isServerReachable]); // isOnline dependency
 
   const handleLoginSuccess = (newToken) => {
     localStorage.setItem("token", newToken);
@@ -50,7 +50,7 @@ function App() {
   return (
     <div className="App">
       {/* --- Conditionally render the banner --- */}
-      {!isOnline && <OfflineBanner />}
+      {!isServerReachable && <OfflineBanner />}
 
       {/* Conditionally render Auth/Home */}
       {token ? <Home /> : <Auth onLoginSuccess={handleLoginSuccess} />}
