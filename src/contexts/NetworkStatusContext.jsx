@@ -7,93 +7,125 @@ import React, {
 } from "react";
 import axios from "axios";
 
-// Get the API URL - needed for pinging
+// API URL and constants
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
-
-// Define ping interval (every 15 seconds)
 const PING_INTERVAL_MS = 15000;
+const PING_TIMEOUT_MS = 5000; // Timeout for network requests (5 seconds)
 
-// Create the context with default values
+// --- Define possible statuses ---
+const STATUS = {
+  ONLINE: "ONLINE", // Everything is fast and reachable
+  OFFLINE: "OFFLINE", // No internet or server error
+  WAKING_UP: "WAKING_UP", // Initial check or slow response (Cold Start)
+};
+
+// Create the context with a default value
 const NetworkStatusContext = createContext({
-  isOnline: navigator.onLine, // Browser's best guess
-  isServerReachable: navigator.onLine, // Our verified status (starts optimistic)
+  networkStatus: STATUS.WAKING_UP, // Start in a checking state
+  isReachable: false, // Computed boolean status
 });
 
 // Create the Provider component
 export const NetworkStatusProvider = ({ children }) => {
-  const [browserOnline, setBrowserOnline] = useState(navigator.onLine);
-  const [isServerReachable, setIsServerReachable] = useState(navigator.onLine);
+  const [networkStatus, setNetworkStatus] = useState(STATUS.WAKING_UP);
   const intervalRef = useRef(null); // Ref to hold the interval ID
 
-  // Effect for browser's online/offline events
-  useEffect(() => {
-    const handleOnline = () => {
-      console.log("Browser status: Online");
-      setBrowserOnline(true);
-      // Immediately assume server might be reachable when browser comes online
-      // The ping will verify shortly.
-      setIsServerReachable(true);
-    };
-    const handleOffline = () => {
-      console.log("Browser status: Offline");
-      setBrowserOnline(false);
-      setIsServerReachable(false); // If browser is offline, server is unreachable
-    };
+  // --- Core Server Check Logic ---
+  const checkServerStatus = async () => {
+    // If the browser thinks it's completely offline, don't ping, assume OFFLINE immediately
+    if (!navigator.onLine) {
+      setNetworkStatus(STATUS.OFFLINE);
+      return;
+    }
 
-    window.addEventListener("online", handleOnline);
-    window.addEventListener("offline", handleOffline);
+    // If we're already WAKING_UP, don't start a new ping
+    if (networkStatus === STATUS.WAKING_UP && intervalRef.current !== null) {
+      return;
+    }
 
-    return () => {
-      window.removeEventListener("online", handleOnline);
-      window.removeEventListener("offline", handleOffline);
-    };
-  }, []);
+    // Set status to WAKING_UP if we are coming from a known OFFLINE state,
+    // or if this is the initial check.
+    if (
+      networkStatus === STATUS.OFFLINE ||
+      networkStatus === STATUS.WAKING_UP
+    ) {
+      setNetworkStatus(STATUS.WAKING_UP);
+    }
 
-  // --- Effect for periodic server ping ---
-  useEffect(() => {
-    // Function to perform the ping
-    const checkServerStatus = async () => {
-      if (!browserOnline) {
-        // Don't ping if the browser already knows it's offline
-        setIsServerReachable(false);
-        return;
+    // Start the WAKING_UP timer (if the server takes too long)
+    const timeoutTimer = setTimeout(() => {
+      // If 5 seconds pass and we haven't succeeded, it's a slow connection (Cold Start)
+      if (networkStatus !== STATUS.ONLINE) {
+        setNetworkStatus(STATUS.WAKING_UP);
       }
-      try {
-        // Use a timeout for the request (5 seconds)
-        await axios.get(`${API_BASE_URL}/api/test`, { timeout: 5000 });
-        // If request succeeds, server is reachable
-        if (!isServerReachable) {
-          // Update state only if it changed
-          console.log("Ping successful: Server is reachable");
-          setIsServerReachable(true);
-        }
-      } catch (error) {
-        // If request fails (timeout, network error, server error), server is unreachable
-        if (isServerReachable) {
-          // Update state only if it changed
-          console.log("Ping failed: Server is unreachable", error.message);
-          setIsServerReachable(false);
-        }
-      }
-    };
+    }, PING_TIMEOUT_MS);
 
-    // Run the check immediately when the component mounts or browser status changes
+    try {
+      // 1. Try to ping the server
+      await axios.get(`${API_BASE_URL}/api/test`, { timeout: PING_TIMEOUT_MS });
+
+      // 2. Success: Clear timeout and set to ONLINE
+      clearTimeout(timeoutTimer);
+      setNetworkStatus(STATUS.ONLINE);
+    } catch (error) {
+      // 3. Failure: Determine the cause
+      clearTimeout(timeoutTimer);
+
+      if (error.code === "ECONNABORTED" || error.message.includes("timeout")) {
+        // This is a Timeout (likely Cold Start or very slow internet)
+        // We set to WAKING_UP if it's not already, and let the next ping check.
+        setNetworkStatus(STATUS.WAKING_UP);
+        console.log("Ping Timeout: Server is likely waking up or slow.");
+      } else if (!error.response && error.message.includes("Network Error")) {
+        // This is an immediate network failure (no connection at all)
+        setNetworkStatus(STATUS.OFFLINE);
+        console.log("Immediate Network Error: OFFLINE");
+      } else {
+        // Other HTTP errors (4xx, 5xx) - treat as a server error (OFFLINE for our purposes)
+        setNetworkStatus(STATUS.OFFLINE);
+        console.log("Server/Unknown Error: OFFLINE");
+      }
+    }
+  };
+
+  // --- Initial Check and Periodic Ping Effect ---
+  useEffect(() => {
+    // Run the check immediately on mount
     checkServerStatus();
 
     // Set up the interval for periodic checks
     intervalRef.current = setInterval(checkServerStatus, PING_INTERVAL_MS);
 
-    // Clean up the interval when the component unmounts or browser goes offline
+    // Clean up: Clear the interval when the component unmounts
     return () => {
       clearInterval(intervalRef.current);
     };
-    // Rerun this effect if the browser's online status changes
-  }, [browserOnline, isServerReachable]); // Rerun ping logic if browser status or our verified status changes
+  }, []);
 
-  // Provide both statuses, but components should primarily use isServerReachable
+  // --- Browser Online/Offline Event Listener ---
+  useEffect(() => {
+    const handleBrowserStatusChange = () => {
+      // When browser status changes, run an immediate check.
+      checkServerStatus();
+    };
+
+    window.addEventListener("online", handleBrowserStatusChange);
+    window.addEventListener("offline", handleBrowserStatusChange);
+
+    return () => {
+      window.removeEventListener("online", handleBrowserStatusChange);
+      window.removeEventListener("offline", handleBrowserStatusChange);
+    };
+  }, []);
+
+  // The final status is ONLINE or OFFLINE (computed property for component simplicity)
+  const isReachable =
+    networkStatus === STATUS.ONLINE || networkStatus === STATUS.WAKING_UP;
+
   const contextValue = {
-    isOnline: browserOnline,
-    isServerReachable: isServerReachable,
+    networkStatus: networkStatus,
+    isReachable: isReachable,
+    STATUS: STATUS, // Expose statuses for external checks
   };
 
   return (
@@ -103,7 +135,7 @@ export const NetworkStatusProvider = ({ children }) => {
   );
 };
 
-// Update the custom hook to return the full context value
+// Custom hook for easy access
 export const useNetworkStatus = () => {
   return useContext(NetworkStatusContext);
 };
