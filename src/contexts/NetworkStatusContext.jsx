@@ -16,13 +16,14 @@ const PING_TIMEOUT_MS = 5000; // Timeout for network requests (5 seconds)
 const STATUS = {
   ONLINE: "ONLINE", // Everything is fast and reachable
   OFFLINE: "OFFLINE", // No internet or server error
-  WAKING_UP: "WAKING_UP", // Initial check or slow response (Cold Start)
+  WAKING_UP: "WAKING_UP", // Cold Start of the server (Render)
 };
 
 // Create the context with a default value
 const NetworkStatusContext = createContext({
   networkStatus: STATUS.WAKING_UP, // Start in a checking state
-  isReachable: false, // Computed boolean status
+  isReachable: false, // Indicates if actions requiring server are likely possible
+  STATUS: STATUS, // Expose statuses for external use
 });
 
 // Create the Provider component
@@ -32,58 +33,61 @@ export const NetworkStatusProvider = ({ children }) => {
 
   // --- Core Server Check Logic ---
   const checkServerStatus = async () => {
-    // If the browser thinks it's completely offline, don't ping, assume OFFLINE immediately
+    // If the browser thinks it's completely offline, set OFFLINE immediately
     if (!navigator.onLine) {
-      setNetworkStatus(STATUS.OFFLINE);
-      return;
-    }
-
-    // If we're already WAKING_UP, don't start a new ping
-    if (networkStatus === STATUS.WAKING_UP && intervalRef.current !== null) {
-      return;
-    }
-
-    // Set status to WAKING_UP if we are coming from a known OFFLINE state,
-    // or if this is the initial check.
-    if (
-      networkStatus === STATUS.OFFLINE ||
-      networkStatus === STATUS.WAKING_UP
-    ) {
-      setNetworkStatus(STATUS.WAKING_UP);
-    }
-
-    // Start the WAKING_UP timer (if the server takes too long)
-    const timeoutTimer = setTimeout(() => {
-      // If 5 seconds pass and we haven't succeeded, it's a slow connection (Cold Start)
-      if (networkStatus !== STATUS.ONLINE) {
-        setNetworkStatus(STATUS.WAKING_UP);
+      if (networkStatus !== STATUS.OFFLINE) {
+        // Update only if status changed
+        console.log("Browser offline event -> Setting OFFLINE");
+        setNetworkStatus(STATUS.OFFLINE);
       }
-    }, PING_TIMEOUT_MS);
+      return;
+    }
 
+    // If browser is online, attempt to ping the server
     try {
-      // 1. Try to ping the server
+      // Try to ping the server with a timeout
       await axios.get(`${API_BASE_URL}/api/test`, { timeout: PING_TIMEOUT_MS });
 
-      // 2. Success: Clear timeout and set to ONLINE
-      clearTimeout(timeoutTimer);
-      setNetworkStatus(STATUS.ONLINE);
+      // Success: Set status to ONLINE if it wasn't already
+      if (networkStatus !== STATUS.ONLINE) {
+        console.log("Ping successful -> Setting ONLINE");
+        setNetworkStatus(STATUS.ONLINE);
+      }
     } catch (error) {
-      // 3. Failure: Determine the cause
-      clearTimeout(timeoutTimer);
+      // Failure: Determine the cause and set appropriate status
 
-      if (error.code === "ECONNABORTED" || error.message.includes("timeout")) {
-        // This is a Timeout (likely Cold Start or very slow internet)
-        // We set to WAKING_UP if it's not already, and let the next ping check.
-        setNetworkStatus(STATUS.WAKING_UP);
-        console.log("Ping Timeout: Server is likely waking up or slow.");
-      } else if (!error.response && error.message.includes("Network Error")) {
-        // This is an immediate network failure (no connection at all)
-        setNetworkStatus(STATUS.OFFLINE);
-        console.log("Immediate Network Error: OFFLINE");
-      } else {
-        // Other HTTP errors (4xx, 5xx) - treat as a server error (OFFLINE for our purposes)
-        setNetworkStatus(STATUS.OFFLINE);
-        console.log("Server/Unknown Error: OFFLINE");
+      // Check for Timeout error (covers axios timeout and potentially others)
+      if (
+        error.code === "ECONNABORTED" ||
+        (error.message && error.message.toLowerCase().includes("timeout"))
+      ) {
+        // Assume Timeout is likely Cold Start or very slow internet -> WAKING_UP
+        if (networkStatus !== STATUS.WAKING_UP) {
+          // Update only if status changed
+          console.log("Ping Timeout -> Setting WAKING_UP");
+          setNetworkStatus(STATUS.WAKING_UP);
+        }
+      } else if (!error.response) {
+        /* Check for immediate network failure (e.g., DNS error, connection refused)
+           Check if !error.response suggests it never reached the server */
+        if (networkStatus !== STATUS.OFFLINE) {
+          // Update only if status changed
+          console.log(
+            "Immediate Network Error (no response) -> Setting OFFLINE"
+          );
+          setNetworkStatus(STATUS.OFFLINE);
+        }
+      }
+      // Handle other HTTP errors from the server (like 500 Internal Server Error)
+      else {
+        // Treat server errors as OFFLINE for reachability purposes
+        if (networkStatus !== STATUS.OFFLINE) {
+          // Update only if status changed
+          console.log(
+            `Server responded with error ${error.response.status} -> Setting OFFLINE`
+          );
+          setNetworkStatus(STATUS.OFFLINE);
+        }
       }
     }
   };
@@ -93,6 +97,11 @@ export const NetworkStatusProvider = ({ children }) => {
     // Run the check immediately on mount
     checkServerStatus();
 
+    // Clear any previous interval just in case (e.g., during development hot-reloads)
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+    }
+
     // Set up the interval for periodic checks
     intervalRef.current = setInterval(checkServerStatus, PING_INTERVAL_MS);
 
@@ -100,32 +109,43 @@ export const NetworkStatusProvider = ({ children }) => {
     return () => {
       clearInterval(intervalRef.current);
     };
+    // Run this effect only once on mount
   }, []);
 
   // --- Browser Online/Offline Event Listener ---
+  // This listens to the browser's quick detection of network cable/wifi changes
   useEffect(() => {
     const handleBrowserStatusChange = () => {
-      // When browser status changes, run an immediate check.
+      // When browser status changes, run an immediate check to verify server reachability.
+      console.log(
+        `Browser reported ${
+          navigator.onLine ? "online" : "offline"
+        }. Triggering check.`
+      );
       checkServerStatus();
     };
 
     window.addEventListener("online", handleBrowserStatusChange);
     window.addEventListener("offline", handleBrowserStatusChange);
 
+    // Clean up: Remove listeners when the component unmounts
     return () => {
       window.removeEventListener("online", handleBrowserStatusChange);
       window.removeEventListener("offline", handleBrowserStatusChange);
     };
+    // Run this effect only once on mount
   }, []);
 
-  // The final status is ONLINE or OFFLINE (computed property for component simplicity)
+  // Compute the boolean reachability status based on the detailed status
+  // WAKING_UP is considered "reachable" in the sense that user action might eventually succeed
   const isReachable =
     networkStatus === STATUS.ONLINE || networkStatus === STATUS.WAKING_UP;
 
+  // Value provided to consuming components
   const contextValue = {
     networkStatus: networkStatus,
     isReachable: isReachable,
-    STATUS: STATUS, // Expose statuses for external checks
+    STATUS: STATUS, // Expose statuses for convenience
   };
 
   return (
