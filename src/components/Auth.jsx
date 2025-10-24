@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react"; // Added useEffect for cleanup
 import axios from "axios";
 import "./Auth.css";
 
@@ -7,7 +7,7 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 // --- Email regex for client-side validation ---
 const emailRegex = /^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-]{2,}$/;
 
-function Auth({ onLoginSuccess, isServerWaking }) {
+function Auth({ onLoginSuccess, isReachable, isServerWaking }) {
   // State for the form inputs
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -24,6 +24,14 @@ function Auth({ onLoginSuccess, isServerWaking }) {
 
   // A timer to track long waits (for cold starts)
   const coldStartTimer = useRef(null);
+
+  // --- Cleanup effect for timers ---
+  useEffect(() => {
+    // This function runs when the component unmounts
+    return () => {
+      clearTimeout(coldStartTimer.current);
+    };
+  }, []); // Empty dependency array means it runs only on unmount
 
   // Function to clear messages
   const clearMessages = () => {
@@ -61,7 +69,14 @@ function Auth({ onLoginSuccess, isServerWaking }) {
   // --- Register Function ---
   const handleRegister = async (e) => {
     e.preventDefault();
-    // ---  Validation first ---
+
+    // --- NEW: Check reachability first ---
+    if (!isReachable) {
+      setError("Cannot register. Please check your network connection.");
+      return;
+    }
+
+    // --- Validation first ---
     validateEmail(email);
     validatePassword(password);
     if (emailError || passwordError) {
@@ -89,8 +104,13 @@ function Auth({ onLoginSuccess, isServerWaking }) {
       if (err.response && err.response.data) {
         setError(err.response.data.error);
       } else {
-        // Assume network or other generic error if no response data
-        setError("Registration failed. Please try again later.");
+        /* Assume network or other generic error if no response data
+           Check if the browser thinks it's offline for a more specific message */
+        if (!navigator.onLine) {
+          setError("Registration failed. You seem to be offline.");
+        } else {
+          setError("Registration failed. Please try again later.");
+        }
       }
     } finally {
       clearTimeout(coldStartTimer.current); // Stop the timer
@@ -101,6 +121,13 @@ function Auth({ onLoginSuccess, isServerWaking }) {
   // --- Login Function ---
   const handleLogin = async (e) => {
     e.preventDefault();
+
+    // --- Check reachability first ---
+    if (!isReachable) {
+      setError("Cannot login. Please check your network connection.");
+      return;
+    }
+
     // --- Validation first ---
     validateEmail(email);
     validatePassword(password);
@@ -131,24 +158,32 @@ function Auth({ onLoginSuccess, isServerWaking }) {
       if (err.response && err.response.data) {
         setError(err.response.data.error);
       } else {
-        // Assume network or other generic error if no response data
-        setError("Login failed. Please try again later.");
+        /* Assume network or other generic error if no response data
+           Check if the browser thinks it's offline for a more specific message */
+        if (!navigator.onLine) {
+          setError("Login failed. You seem to be offline.");
+        } else {
+          setError("Login failed. Please try again later.");
+        }
       }
       // Stop loading ONLY if login fails (as component doesn't unmount)
       setIsLoading(false);
       clearTimeout(coldStartTimer.current); // Stop the timer
     }
-    /*Note: We don't set isLoading(false) on SUCCESS,
-    because the component will unmount anyway. */
+    /* Note: We don't set isLoading(false) on SUCCESS,
+       because the component will unmount anyway. */
   };
+
+  // Determine if the form should be disabled
+  const isDisabled = isLoading || isServerWaking || !isReachable;
 
   return (
     <div className="auth-container">
       <form className="auth-form">
         <h2>LiftLog Auth</h2>
 
-        {/* Display waking message if applicable */}
-        {isServerWaking && !isLoading && (
+        {/* Display waking message if applicable, but only if not fully offline */}
+        {isServerWaking && isReachable && !isLoading && (
           <p className="waking-message">Connecting to server...</p>
         )}
 
@@ -164,7 +199,7 @@ function Auth({ onLoginSuccess, isServerWaking }) {
               validateEmail(e.target.value);
             }}
             placeholder="you@example.com"
-            disabled={isLoading || isServerWaking} // Disabled condition
+            disabled={isDisabled} // Use combined disabled state
           />
           {emailError && <p className="validation-error">{emailError}</p>}
         </div>
@@ -181,7 +216,7 @@ function Auth({ onLoginSuccess, isServerWaking }) {
               validatePassword(e.target.value);
             }}
             placeholder="Your password"
-            disabled={isLoading || isServerWaking} // Disabled condition
+            disabled={isDisabled} // Use combined disabled state
           />
           {passwordError && <p className="validation-error">{passwordError}</p>}
         </div>
@@ -190,7 +225,7 @@ function Auth({ onLoginSuccess, isServerWaking }) {
           <button
             type="submit"
             onClick={handleLogin}
-            disabled={isLoading || isServerWaking} // Disabled condition
+            disabled={isDisabled} // Use combined disabled state
           >
             {/* Show loading message OR default text */}
             {isLoading ? loadingMessage : "Login"}
@@ -200,14 +235,14 @@ function Auth({ onLoginSuccess, isServerWaking }) {
             type="button"
             onClick={handleRegister}
             className="secondary"
-            disabled={isLoading || isServerWaking} // Disabled condition
+            disabled={isDisabled} // Use combined disabled state
           >
             {/* Show loading message OR default text */}
             {isLoading ? loadingMessage : "Register"}
           </button>
         </div>
 
-        {/* Display loading, success, or error messages (only shown when not loading) */}
+        {/* Display loading, success, or error messages (adjust conditions) */}
         {isLoading && <p className="loading-message">{loadingMessage}</p>}
         {!isLoading && !isServerWaking && message && (
           <p className="success-message">{message}</p>

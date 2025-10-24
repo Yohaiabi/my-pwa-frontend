@@ -5,7 +5,7 @@ import "./Home.css";
 // Get the API URL from the environment
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
-function Home({ isServerWaking }) {
+function Home({ isReachable, isServerWaking }) {
   // --- State for loading/error ---
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true); // Start in loading state
@@ -20,7 +20,6 @@ function Home({ isServerWaking }) {
       setIsLoading(true);
       setError(""); // Clear previous errors
       try {
-        // Get the token from localStorage
         const token = localStorage.getItem("token");
         if (!token) {
           throw new Error("User not authenticated");
@@ -50,8 +49,14 @@ function Home({ isServerWaking }) {
       }
     };
 
-    fetchExercises();
-  }, []); // Empty array means run only once on mount
+    // Only fetch if the server might be reachable
+    if (isReachable || isServerWaking) {
+      fetchExercises();
+    } else {
+      setError("Cannot load exercises. You are offline.");
+      setIsLoading(false); // Ensure loading stops if offline from start
+    }
+  }, [isReachable, isServerWaking]); // Re-run if reachability changes
 
   const handleLogout = () => {
     localStorage.removeItem("token");
@@ -61,19 +66,21 @@ function Home({ isServerWaking }) {
 
   // --- Function to handle adding a new exercise ---
   const handleAddExercise = async (e) => {
-    e.preventDefault(); // Prevent page refresh
+    e.preventDefault();
 
-    // Check reachability first
+    // --- Check reachability first ---
     if (!isReachable) {
       setError("Cannot add exercise while offline or server is waking up.");
       return;
     }
-    // Check if the input is empty AFTER checking reachability
+    // --- Check if input is empty ---
     if (!newExerciseName.trim()) {
       setError("Exercise name cannot be empty.");
       return;
     }
+
     setError(""); // Clear previous errors BEFORE making the request
+
     try {
       const token = localStorage.getItem("token");
       if (!token) throw new Error("User not authenticated");
@@ -87,7 +94,8 @@ function Home({ isServerWaking }) {
         }
       );
 
-      // Add the new exercise to the list shown on screen immediately
+      /* Add the new exercise to the list shown on screen immediately
+         Make sure to handle potential duplicates visually if needed, though DB prevents it */
       setExercises(
         [...exercises, response.data].sort((a, b) =>
           a.name.localeCompare(b.name)
@@ -109,7 +117,7 @@ function Home({ isServerWaking }) {
         window.location.reload();
       }
       setError(errorMessage);
-      // Ensure setExercises is NOT called here on error
+      // *** Ensure setExercises is NOT called here on error ***
     }
   };
 
@@ -118,11 +126,13 @@ function Home({ isServerWaking }) {
     if (!window.confirm(`Are you sure you want to delete this exercise?`)) {
       return;
     }
+
+    // --- Check reachability first ---
     if (!isReachable) {
-      // Check if server is reachable
       setError("Cannot delete exercise while offline or server is waking up.");
       return;
     }
+
     setError(""); // Clear previous errors
 
     try {
@@ -153,6 +163,10 @@ function Home({ isServerWaking }) {
       setError(errorMessage);
     }
   };
+
+  // Determine if inputs/buttons should be disabled
+  const isDisabled = isServerWaking || !isReachable;
+
   return (
     <div className="home-container">
       <div className="header">
@@ -160,7 +174,7 @@ function Home({ isServerWaking }) {
         <button
           onClick={handleLogout}
           className="logout-button"
-          disabled={isServerWaking} // Disable logout if server is waking
+          disabled={isDisabled} // Disabled condition
         >
           Logout
         </button>
@@ -191,7 +205,7 @@ function Home({ isServerWaking }) {
                       <button
                         onClick={() => handleDeleteExercise(exercise.id)}
                         className="delete-button"
-                        disabled={isServerWaking} // Disable delete if server is waking
+                        disabled={isDisabled} // Disabled condition
                       >
                         Delete
                       </button>
@@ -207,11 +221,11 @@ function Home({ isServerWaking }) {
                   value={newExerciseName}
                   onChange={(e) => setNewExerciseName(e.target.value)}
                   placeholder="New exercise name"
-                  disabled={isServerWaking} // Disable input if server is waking
+                  disabled={isDisabled} // Disabled condition
                 />
                 <button
                   type="submit"
-                  disabled={isServerWaking} // Disable button if server is waking
+                  disabled={isDisabled} // Disabled condition
                 >
                   Add Exercise
                 </button>
