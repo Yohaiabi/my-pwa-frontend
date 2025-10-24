@@ -6,17 +6,30 @@
   min-height: 100%; /* Take 100% height from the #root parent */
 }
 
-/* --- Offline Banner Style --- */
-.offline-banner {
-  background-color: #555;
-  color: #fff;
-  padding: 0.5rem 1rem;
-  text-align: center;
-  font-size: 0.9em;
-  position: sticky; /* Make it stick to the top */
+/* --- Offline Overlay Styles --- */
+.offline-overlay {
+  position: fixed; /* Cover the entire viewport */
   top: 0;
   left: 0;
   width: 100%;
-  box-sizing: border-box; /* Include padding in width */
-  z-index: 1000; /* Ensure it's above other content */
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.75); /* Black with 75% opacity */
+  display: flex; /* Use flexbox to center the message */
+  justify-content: center;
+  align-items: center;
+  z-index: 1000; /* Ensure it's above everything else */
+  backdrop-filter: blur(2px); /* Optional: blur the background slightly */
+  -webkit-backdrop-filter: blur(2px); /* For Safari */
+}
+
+/* --- Offline msg Styles --- */
+.offline-message {
+  color: #fff;
+  background-color: #333;
+  padding: 1.5rem 2rem;
+  border-radius: 8px;
+  text-align: center;
+  font-size: 1.1em;
+  border: 1px solid #555;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
 }
