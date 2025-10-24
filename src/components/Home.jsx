@@ -5,7 +5,7 @@ import "./Home.css";
 // Get the API URL from the environment
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
-function Home() {
+function Home({ isReachable }) {
   // --- State for loading/error ---
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true); // Start in loading state
@@ -61,9 +61,10 @@ function Home() {
 
   // --- Function to handle adding a new exercise ---
   const handleAddExercise = async (e) => {
-    e.preventDefault(); // Prevent page refresh
-    if (!newExerciseName.trim()) {
-      setError("Exercise name cannot be empty.");
+    e.preventDefault();
+    if (!isReachable) {
+      // Check if server is reachable
+      setError("Cannot add exercise while offline or server is waking up.");
       return;
     }
     setError(""); // Clear previous errors BEFORE making the request
@@ -110,9 +111,12 @@ function Home() {
 
   // --- Function to handle deleting an exercise ---
   const handleDeleteExercise = async (exerciseId) => {
-    // Add a confirmation dialog
     if (!window.confirm(`Are you sure you want to delete this exercise?`)) {
-      // Added text for clarity
+      return;
+    }
+    if (!isReachable) {
+      // Check if server is reachable
+      setError("Cannot delete exercise while offline or server is waking up.");
       return;
     }
     setError(""); // Clear previous errors
@@ -145,7 +149,6 @@ function Home() {
       setError(errorMessage);
     }
   };
-
   return (
     <div className="home-container">
       <div className="header">
@@ -155,49 +158,55 @@ function Home() {
         </button>
       </div>
 
-      <div className="exercises-section">
-        <h2>Your Exercises</h2>
-        {/* Display loading indicator OR the list/empty message */}
-        {isLoading ? (
-          <p>Loading exercises...</p>
-        ) : (
-          <>
-            {" "}
-            {/* Use Fragment to group elements */}
-            <ul>
-              {exercises.length === 0 && !error ? ( // Show only if no error and empty
-                <p>You haven't added any exercises yet.</p>
-              ) : (
-                exercises.map((exercise) => (
-                  <li key={exercise.id}>
-                    <span>{exercise.name}</span>
-                    <button
-                      onClick={() => handleDeleteExercise(exercise.id)}
-                      className="delete-button"
-                    >
-                      Delete
-                    </button>
-                  </li>
-                ))
-              )}
-            </ul>
-            {/* --- Add Exercise Form --- */}
-            {/* Render form only when not initially loading and no critical fetch error occurred */}
-            {/* If there's an error state, display it distinctly */}
-            {error && <p className="error-message">{error}</p>}
-            {/* Form section */}
-            <form onSubmit={handleAddExercise} className="add-exercise-form">
-              <input
-                type="text"
-                value={newExerciseName}
-                onChange={(e) => setNewExerciseName(e.target.value)}
-                placeholder="New exercise name"
-              />
-              <button type="submit">Add Exercise</button>
-            </form>
-          </>
-        )}
-      </div>
+      {/* Check if the server is reachable before displaying exercises and form */}
+      {isReachable ? (
+        <div className="exercises-section">
+          <h2>Your Exercises</h2>
+          {/* Display loading indicator OR the list/empty message */}
+          {isLoading ? (
+            <p>Loading exercises...</p>
+          ) : (
+            <>
+              {error && <p className="error-message">{error}</p>}
+              <ul>
+                {/* Show the 'no exercises' message if the list is empty AND there is no loading or general error */}
+                {exercises.length === 0 && !error ? (
+                  <p>You haven't added any exercises yet.</p>
+                ) : (
+                  exercises.map((exercise) => (
+                    <li key={exercise.id}>
+                      <span>{exercise.name}</span>
+                      <button
+                        onClick={() => handleDeleteExercise(exercise.id)}
+                        className="delete-button"
+                      >
+                        Delete
+                      </button>
+                    </li>
+                  ))
+                )}
+              </ul>
+
+              {/* Form section: Always show the form if the server is reachable */}
+              <form onSubmit={handleAddExercise} className="add-exercise-form">
+                <input
+                  type="text"
+                  value={newExerciseName}
+                  onChange={(e) => setNewExerciseName(e.target.value)}
+                  placeholder="New exercise name"
+                />
+                <button type="submit">Add Exercise</button>
+              </form>
+            </>
+          )}
+        </div>
+      ) : (
+        /* If not reachable (server is down/slow) */
+        <p className="status-message">
+          Server connection problem. Please check your network or try again
+          later.
+        </p>
+      )}
     </div>
   );
 }

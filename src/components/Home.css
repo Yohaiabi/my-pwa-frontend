@@ -46,7 +46,6 @@
   box-sizing: border-box; /* Include padding in width */
   overflow-wrap: break-word; /* Force long text (like errors) to wrap */
   word-wrap: break-word; /* Older equivalent */
-  /* --- End Fixes --- */
 }
 
 .exercises-section h2 {
@@ -62,7 +61,6 @@
   margin: 0 0 1.5rem 0; /* Space below the list before the form */
 }
 
-/* Copied from previous suggestion for list items */
 .exercises-section li {
   display: flex;
   justify-content: space-between;
@@ -123,4 +121,13 @@
 
 .add-exercise-form button:hover {
   background-color: #535bf2;
+}
+
+/* "Waking Up" status */
+.status-message {
+  color: #ffd700;
+  text-align: center;
+  padding: 2rem;
+  font-size: 1.1em;
+  font-weight: 500;
 }
