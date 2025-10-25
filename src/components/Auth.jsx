@@ -70,7 +70,7 @@ function Auth({ onLoginSuccess, isReachable, isServerWaking }) {
   const handleRegister = async (e) => {
     e.preventDefault();
 
-    // --- NEW: Check reachability first ---
+    // --- Check reachability first ---
     if (!isReachable) {
       setError("Cannot register. Please check your network connection.");
       return;
@@ -227,8 +227,7 @@ function Auth({ onLoginSuccess, isReachable, isServerWaking }) {
             onClick={handleLogin}
             disabled={isDisabled} // Use combined disabled state
           >
-            {/* Show loading message OR default text */}
-            {isLoading ? loadingMessage : "Login"}
+            Login
           </button>
 
           <button
@@ -237,8 +236,7 @@ function Auth({ onLoginSuccess, isReachable, isServerWaking }) {
             className="secondary"
             disabled={isDisabled} // Use combined disabled state
           >
-            {/* Show loading message OR default text */}
-            {isLoading ? loadingMessage : "Register"}
+            Register
           </button>
         </div>
 
