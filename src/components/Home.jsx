@@ -38,8 +38,8 @@ function Home({ isReachable, isServerWaking }) {
         if (err.response && err.response.status === 401) {
           setError("Session expired. Please log out and log back in.");
           // --- Force logout ---
-          localStorage.removeItem("token");
-          window.location.reload();
+          // localStorage.removeItem("token");
+          // window.location.reload();
         } else {
           // Simplified general error handling for fetch
           setError("Failed to load exercises. Please try again.");
