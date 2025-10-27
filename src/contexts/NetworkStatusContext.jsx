@@ -113,28 +113,30 @@ export const NetworkStatusProvider = ({ children }) => {
   }, []);
 
   // --- Browser Online/Offline Event Listener ---
-  // This listens to the browser's quick detection of network cable/wifi changes
   useEffect(() => {
-    const handleBrowserStatusChange = () => {
-      // When browser status changes, run an immediate check to verify server reachability.
-      console.log(
-        `Browser reported ${
-          navigator.onLine ? "online" : "offline"
-        }. Triggering check.`
-      );
-      checkServerStatus();
-    };
+    isInitialCheck.current = true;
+    setNetworkStatus(STATUS.ONLINE); // Start optimistically online
 
-    window.addEventListener("online", handleBrowserStatusChange);
-    window.addEventListener("offline", handleBrowserStatusChange);
+    /* Delay the VERY FIRST check slightly -
+       This gives the network a moment to stabilize after a page load/reload */
+    const initialCheckTimeout = setTimeout(() => {
+      console.log("Running delayed initial check...");
+      checkServerStatus(); // Run the first check after the delay
 
-    // Clean up: Remove listeners when the component unmounts
+      // Clear any previous interval just in case
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+      }
+      // Set up the interval for periodic checks AFTER the delayed first one
+      intervalRef.current = setInterval(checkServerStatus, PING_INTERVAL_MS);
+    }, 500); // Delay of 500ms (half a second)
+
+    // Clean up BOTH the timeout and the interval on unmount
     return () => {
-      window.removeEventListener("online", handleBrowserStatusChange);
-      window.removeEventListener("offline", handleBrowserStatusChange);
+      clearTimeout(initialCheckTimeout); // Clear the initial delay timer
+      clearInterval(intervalRef.current); // Clear the interval timer
     };
-    // Run this effect only once on mount
-  }, []);
+  }, []); // Run this effect only once on mount
 
   // only ONLINE is truly reachable for immediate actions
   const isReachable = networkStatus === STATUS.ONLINE;
