@@ -16,3 +16,61 @@ body {
   background-color: #242424;
   color: white;
 }
+
+.success-message,
+.loading-message {
+  color: #42b883; /* Green */
+  text-align: center;
+  margin-top: 1rem;
+}
+
+.error-message {
+  color: #ff4d4d; /* Red */
+  text-align: center;
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+  /* --- NEW LINES --- */
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+.validation-error {
+  color: #ff4d4d;
+  font-size: 0.8em;
+  margin-top: 0.3rem;
+  margin-bottom: 0;
+  text-align: left;
+}
+
+/* --- GLOBAL Disabled State for Inputs --- */
+input:disabled {
+  background-color: #4a4a4a; /* Darker gray */
+  color: #888; /* Lighter gray text */
+  cursor: not-allowed; /* Show "not allowed" cursor */
+  opacity: 0.7; /* Optional: Make it slightly faded */
+}
+
+/* --- GLOBAL Disabled State for Buttons --- */
+button:disabled {
+  background-color: #333 !important; /* Use !important to override specific button styles if needed */
+  color: #777 !important;
+  cursor: not-allowed !important;
+  opacity: 0.6; /* Optional: Make it slightly faded */
+}
+
+/* Override browser autofill styles */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  box-shadow: 0 0 0 30px #333 inset !important;
+  -webkit-text-fill-color: #fff !important;
+}
+
+/* --- Override autofill *only* when the input is also disabled --- */
+input:-webkit-autofill:disabled,
+input:-webkit-autofill:disabled:hover,
+input:-webkit-autofill:disabled:focus {
+  box-shadow: 0 0 0 30px #4a4a4a inset !important;
+  -webkit-text-fill-color: #888 !important;
+}

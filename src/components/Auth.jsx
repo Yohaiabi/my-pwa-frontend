@@ -182,11 +182,6 @@ function Auth({ onLoginSuccess, isReachable, isServerWaking }) {
       <form className="auth-form">
         <h2>LiftLog Auth</h2>
 
-        {/* Display waking message if applicable, but only if not fully offline */}
-        {isServerWaking && isReachable && !isLoading && (
-          <p className="waking-message">Connecting to server...</p>
-        )}
-
         <div className="form-group">
           <label htmlFor="email">Email</label>
           <input
@@ -227,7 +222,7 @@ function Auth({ onLoginSuccess, isReachable, isServerWaking }) {
             onClick={handleLogin}
             disabled={isDisabled} // Use combined disabled state
           >
-            Login
+            Login {/* Static text */}
           </button>
 
           <button
@@ -236,12 +231,14 @@ function Auth({ onLoginSuccess, isReachable, isServerWaking }) {
             className="secondary"
             disabled={isDisabled} // Use combined disabled state
           >
-            Register
+            Register {/* Static text */}
           </button>
         </div>
 
         {/* Display loading, success, or error messages (adjust conditions) */}
+        {/* Show loading message OR server messages */}
         {isLoading && <p className="loading-message">{loadingMessage}</p>}
+        {/* Only show success/error if NOT loading AND NOT waking */}
         {!isLoading && !isServerWaking && message && (
           <p className="success-message">{message}</p>
         )}

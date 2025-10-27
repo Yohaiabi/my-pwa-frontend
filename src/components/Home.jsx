@@ -164,8 +164,8 @@ function Home({ isReachable, isServerWaking }) {
     }
   };
 
-  // Determine if inputs/buttons should be disabled
-  const isDisabled = isServerWaking || !isReachable;
+  // Determine if the form should be disabled
+  const isDisabled = isLoading || isServerWaking || !isReachable;
 
   return (
     <div className="home-container">
@@ -174,68 +174,54 @@ function Home({ isReachable, isServerWaking }) {
         <button
           onClick={handleLogout}
           className="logout-button"
-          disabled={isDisabled} // Disabled condition
+          disabled={isDisabled}
         >
           Logout
         </button>
       </div>
 
-      {/* Display Waking message OR the main content */}
-      {isServerWaking ? (
-        <p className="waking-message">Connecting to server...</p> // Display waking message prominently
-      ) : (
-        <div className="exercises-section">
-          <h2>Your Exercises</h2>
-          {/* Display loading indicator OR the list/empty message */}
-          {isLoading ? (
-            <p>Loading exercises...</p>
-          ) : (
-            <>
-              {/* Display general errors first, if any */}
-              {error && <p className="error-message">{error}</p>}
-
-              <ul>
-                {/* Show the 'no exercises' message if the list is empty AND there is no loading or general error */}
-                {exercises.length === 0 && !error ? (
-                  <p>You haven't added any exercises yet.</p>
-                ) : (
-                  exercises.map((exercise) => (
-                    <li key={exercise.id}>
-                      <span>{exercise.name}</span>
-                      <button
-                        onClick={() => handleDeleteExercise(exercise.id)}
-                        className="delete-button"
-                        disabled={isDisabled} // Disabled condition
-                      >
-                        Delete
-                      </button>
-                    </li>
-                  ))
-                )}
-              </ul>
-
-              {/* Form section */}
-              <form onSubmit={handleAddExercise} className="add-exercise-form">
-                <input
-                  type="text"
-                  value={newExerciseName}
-                  onChange={(e) => setNewExerciseName(e.target.value)}
-                  placeholder="New exercise name"
-                  disabled={isDisabled} // Disabled condition
-                />
-                <button
-                  type="submit"
-                  disabled={isDisabled} // Disabled condition
-                >
-                  Add Exercise
-                </button>
-              </form>
-            </>
-          )}
-        </div>
-      )}
+      <div className="exercises-section">
+        <h2>Your Exercises</h2>
+        {isLoading ? (
+          <p>Loading exercises...</p>
+        ) : (
+          <>
+            <ul>
+              {exercises.length === 0 && !error ? (
+                <p>You haven't added any exercises yet.</p>
+              ) : (
+                exercises.map((exercise) => (
+                  <li key={exercise.id}>
+                    <span>{exercise.name}</span>
+                    <button
+                      onClick={() => handleDeleteExercise(exercise.id)}
+                      className="delete-button"
+                      disabled={isDisabled}
+                    >
+                      Delete
+                    </button>
+                  </li>
+                ))
+              )}
+            </ul>
+            {error && <p className="error-message">{error}</p>}
+            {/* --- Form is ALWAYS rendered --- */}
+            <form onSubmit={handleAddExercise} className="add-exercise-form">
+              <input
+                type="text"
+                value={newExerciseName}
+                onChange={(e) => setNewExerciseName(e.target.value)}
+                placeholder="New exercise name"
+                disabled={isDisabled}
+              />
+              <button type="submit" disabled={isDisabled}>
+                Add Exercise
+              </button>
+            </form>
+          </>
+        )}
+      </div>
     </div>
   );
 }
-
 export default Home;
