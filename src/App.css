@@ -35,16 +35,16 @@
 }
 
 .waking-banner {
-  background-color: #ffd700;
+  background-color: #f7d057;
   color: #333;
-  padding: 0.5rem 1rem;
   text-align: center;
-  font-size: 0.9em;
-  font-weight: 500;
-  position: sticky;
+  padding: 10px 0;
+  font-weight: bold;
+  font-size: 1.1em;
+  position: fixed; /* Keep it fixed at the top */
   top: 0;
   left: 0;
-  width: 100%;
-  box-sizing: border-box;
-  z-index: 999; /* Below the offline overlay */
+  width: 100%; /* Make it span the full width */
+  z-index: 1000; /* Ensure it's above other content */
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2); /* Optional: add a subtle shadow */
 }
