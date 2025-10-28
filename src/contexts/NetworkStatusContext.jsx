@@ -104,23 +104,32 @@ export const NetworkStatusProvider = ({ children }) => {
     }
   };
 
-  // --- Initial Check (Delayed) and Periodic Ping Effect ---
+  // --- Initial Check (Delayed) and Periodic Ping Effect (FIXED) ---
   useEffect(() => {
     isInitialCheck.current = true; // Mark that we are doing the initial check
     setNetworkStatus(STATUS.ONLINE); // Start optimistically online
 
-    // --- Delay the VERY FIRST check slightly ---
-    const initialCheckTimeout = setTimeout(() => {
+    // --- Function to run the first check AND THEN start the interval ---
+    const runInitialCheckAndStartInterval = async () => {
       console.log("Running delayed initial check...");
-      checkServerStatus(); // Run the first check after the delay
+      // Wait for the first check to complete (success, timeout, or error)
+      await checkServerStatus();
 
-      // Clear any previous interval just in case
+      // Clear any previous interval just in case (good practice)
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
       }
-      // Set up the interval for periodic checks AFTER the delayed first one
+
+      // NOW, after the first check is done, set up the interval
+      console.log("Initial check complete. Starting periodic interval.");
       intervalRef.current = setInterval(checkServerStatus, PING_INTERVAL_MS);
-    }, 500); // Delay of 500ms (half a second)
+    };
+
+    // --- Delay the VERY FIRST check slightly ---
+    const initialCheckTimeout = setTimeout(
+      runInitialCheckAndStartInterval,
+      500
+    ); // Delay of 500ms
 
     // Clean up BOTH the timeout and the interval on unmount
     return () => {
@@ -137,9 +146,6 @@ export const NetworkStatusProvider = ({ children }) => {
           navigator.onLine ? "online" : "offline"
         }. Triggering check.`
       );
-      /* Run checkServerStatus immediately when browser status changes
-         It will correctly set OFFLINE if navigator.onLine is false,
-         or attempt a ping if navigator.onLine becomes true. */
       checkServerStatus();
     };
 
