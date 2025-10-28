@@ -17,7 +17,6 @@ const STATUS = {
   ONLINE: "ONLINE", // Everything is fast and reachable
   OFFLINE: "OFFLINE", // No internet or server error
   WAKING_UP: "WAKING_UP", // Cold Start or slow response detected
-  INITIAL: "INITIAL", // State before the first check completes (No longer used with optimistic start)
 };
 
 // Create the context with a default value
@@ -33,30 +32,32 @@ export const NetworkStatusProvider = ({ children }) => {
   const intervalRef = useRef(null); // Ref to hold the interval ID
   const isInitialCheck = useRef(true); // Ref to track the very first check
 
-  // --- Core Server Check Logic ---
+  // --- Core Server Check ---
   const checkServerStatus = async () => {
     // If the browser thinks it's completely offline, set OFFLINE immediately
     if (!navigator.onLine) {
-      if (networkStatus !== STATUS.OFFLINE) {
-        // Update only if status changed
-        console.log("Browser offline event -> Setting OFFLINE");
-        setNetworkStatus(STATUS.OFFLINE);
-      }
+      setNetworkStatus((prevStatus) => {
+        if (prevStatus !== STATUS.OFFLINE) {
+          console.log("Browser offline event -> Setting OFFLINE");
+          return STATUS.OFFLINE;
+        }
+        return prevStatus; // Return previous state if no change needed
+      });
       return;
     }
-
-    /* Indicate checking only if coming from OFFLINE or INITIAL
-     No need to set WAKING_UP here proactively */
 
     try {
       // 1. Try to ping the server with a timeout
       await axios.get(`${API_BASE_URL}/api/test`, { timeout: PING_TIMEOUT_MS });
 
       // 2. Success: Set status to ONLINE if it wasn't already
-      if (networkStatus !== STATUS.ONLINE) {
-        console.log("Ping successful -> Setting ONLINE");
-        setNetworkStatus(STATUS.ONLINE);
-      }
+      setNetworkStatus((prevStatus) => {
+        if (prevStatus !== STATUS.ONLINE) {
+          console.log("Ping successful -> Setting ONLINE");
+          return STATUS.ONLINE;
+        }
+        return prevStatus; // Return previous state if no change needed
+      });
       isInitialCheck.current = false; // Mark initial check as done after first success/failure
     } catch (error) {
       // 3. Failure: Determine the cause and set appropriate status
@@ -67,28 +68,37 @@ export const NetworkStatusProvider = ({ children }) => {
         (error.message && error.message.toLowerCase().includes("timeout"))
       ) {
         // --- On timeout, set WAKING_UP ---
-        if (networkStatus !== STATUS.WAKING_UP) {
-          console.log("Ping Timeout -> Setting WAKING_UP");
-          setNetworkStatus(STATUS.WAKING_UP);
-        }
+        setNetworkStatus((prevStatus) => {
+          if (prevStatus !== STATUS.WAKING_UP) {
+            console.log("Ping Timeout -> Setting WAKING_UP");
+            return STATUS.WAKING_UP;
+          }
+          return prevStatus; // Return previous state if no change needed
+        });
       }
       // Check for immediate network failure
       else if (!error.response) {
-        if (networkStatus !== STATUS.OFFLINE) {
-          console.log(
-            "Immediate Network Error (no response) -> Setting OFFLINE"
-          );
-          setNetworkStatus(STATUS.OFFLINE);
-        }
+        setNetworkStatus((prevStatus) => {
+          if (prevStatus !== STATUS.OFFLINE) {
+            console.log(
+              "Immediate Network Error (no response) -> Setting OFFLINE"
+            );
+            return STATUS.OFFLINE;
+          }
+          return prevStatus; // Return previous state if no change needed
+        });
       }
       // Handle other HTTP errors from the server
       else {
-        if (networkStatus !== STATUS.OFFLINE) {
-          console.log(
-            `Server responded with error ${error.response.status} -> Setting OFFLINE`
-          );
-          setNetworkStatus(STATUS.OFFLINE);
-        }
+        setNetworkStatus((prevStatus) => {
+          if (prevStatus !== STATUS.OFFLINE) {
+            console.log(
+              `Server responded with error ${error.response.status} -> Setting OFFLINE`
+            );
+            return STATUS.OFFLINE;
+          }
+          return prevStatus; // Return previous state if no change needed
+        });
       }
       isInitialCheck.current = false; // Mark initial check as done even if failed
     }
