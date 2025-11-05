@@ -1,10 +1,4 @@
-import React, {
-  createContext,
-  useState,
-  useEffect,
-  useContext,
-  useRef,
-} from "react";
+import { createContext, useState, useEffect, useContext, useRef } from "react";
 import axios from "axios";
 
 // API URL and constants
@@ -34,7 +28,7 @@ export const NetworkStatusProvider = ({ children }) => {
 
   // --- Core Server Check ---
   const checkServerStatus = async () => {
-    // If the browser thinks it's completely offline, set OFFLINE immediately
+    // 1. Check browser status first. This is the ONLY way to be OFFLINE.
     if (!navigator.onLine) {
       setNetworkStatus((prevStatus) => {
         if (prevStatus !== STATUS.OFFLINE) {
@@ -46,11 +40,12 @@ export const NetworkStatusProvider = ({ children }) => {
       return;
     }
 
+    // 2. If browser is online, try to ping the server
     try {
-      // 1. Try to ping the server with a timeout
+      // Try to ping the server with a timeout
       await axios.get(`${API_BASE_URL}/api/test`, { timeout: PING_TIMEOUT_MS });
 
-      // 2. Success: Set status to ONLINE if it wasn't already
+      // 3. Success: Set status to ONLINE if it wasn't already
       setNetworkStatus((prevStatus) => {
         if (prevStatus !== STATUS.ONLINE) {
           console.log("Ping successful -> Setting ONLINE");
@@ -60,46 +55,17 @@ export const NetworkStatusProvider = ({ children }) => {
       });
       isInitialCheck.current = false; // Mark initial check as done after first success/failure
     } catch (error) {
-      // 3. Failure: Determine the cause and set appropriate status
-
-      // Check for Timeout error
-      if (
-        error.code === "ECONNABORTED" ||
-        (error.message && error.message.toLowerCase().includes("timeout"))
-      ) {
-        // --- On timeout, set WAKING_UP ---
-        setNetworkStatus((prevStatus) => {
-          if (prevStatus !== STATUS.WAKING_UP) {
-            console.log("Ping Timeout -> Setting WAKING_UP");
-            return STATUS.WAKING_UP;
-          }
-          return prevStatus; // Return previous state if no change needed
-        });
-      }
-      // Check for immediate network failure
-      else if (!error.response) {
-        setNetworkStatus((prevStatus) => {
-          if (prevStatus !== STATUS.OFFLINE) {
-            console.log(
-              "Immediate Network Error (no response) -> Setting OFFLINE"
-            );
-            return STATUS.OFFLINE;
-          }
-          return prevStatus; // Return previous state if no change needed
-        });
-      }
-      // Handle other HTTP errors from the server
-      else {
-        setNetworkStatus((prevStatus) => {
-          if (prevStatus !== STATUS.OFFLINE) {
-            console.log(
-              `Server responded with error ${error.response.status} -> Setting OFFLINE`
-            );
-            return STATUS.OFFLINE;
-          }
-          return prevStatus; // Return previous state if no change needed
-        });
-      }
+      // 4. Failure: ANY ping failure (timeout, 503, DNS error, etc.)
+      //    is treated as WAKING_UP, giving the server a chance to recover.
+      setNetworkStatus((prevStatus) => {
+        if (prevStatus !== STATUS.WAKING_UP) {
+          console.log(
+            `Ping failed (Error: ${error.message}). -> Setting WAKING_UP`
+          );
+          return STATUS.WAKING_UP;
+        }
+        return prevStatus; // Return previous state if no change needed
+      });
       isInitialCheck.current = false; // Mark initial check as done even if failed
     }
   };
