@@ -8,10 +8,10 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
   return (
     <div className="plan-page-container">
       <div className="plan-page-header">
-        <Link to="/" className="back-button">
-          &larr; Back to Plans
-        </Link>
         <h1>Workout Plan (ID: {planId})</h1>
+        <Link to="/" className="back-button">
+          Plans &rarr;
+        </Link>
       </div>
 
       <div className="plan-details-section">
