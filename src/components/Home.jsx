@@ -1,10 +1,12 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import axios from "axios";
+import { Link } from "react-router-dom";
 import "./Home.css";
 
 // Get the API URL from the environment
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
+// Pass onLogout from App.jsx
 function Home({ isReachable, isServerWaking, onLogout }) {
   // --- State for loading/error ---
   const [error, setError] = useState("");
@@ -37,9 +39,6 @@ function Home({ isReachable, isServerWaking, onLogout }) {
         console.error("Error fetching workout plans:", err);
         if (err.response && err.response.status === 401) {
           setError("Session expired. Please log out and log back in.");
-          // --- Force logout ---
-          // localStorage.removeItem("token");
-          // window.location.reload();
         } else {
           // Simplified general error handling for fetch
           setError("Failed to load workout plans. Please try again.");
@@ -98,17 +97,12 @@ function Home({ isReachable, isServerWaking, onLogout }) {
       setNewPlanName(""); // Clear the input field
     } catch (err) {
       console.error("Error adding plan:", err);
-      // Check for specific server errors first
-      let errorMessage = "Failed to add plan. Please try again."; // Default message
+      let errorMessage = "Failed to add plan. Please try again.";
       if (err.response && err.response.status === 409) {
-        // Specific error for duplicate plan name
         errorMessage = err.response.data.error;
       } else if (err.response && err.response.status === 401) {
-        // Handle unauthorized error (e.g., expired token)
         errorMessage = "Session expired. Please log out and log back in.";
-        // Force logout on auth error during add
-        localStorage.removeItem("token");
-        window.location.reload();
+        onLogout(); // Use the passed logout function
       }
       setError(errorMessage);
     }
@@ -141,16 +135,12 @@ function Home({ isReachable, isServerWaking, onLogout }) {
       setWorkoutPlans(workoutPlans.filter((plan) => plan.id !== planId));
     } catch (err) {
       console.error("Error deleting plan:", err);
-      // Check for specific server errors first
-      let errorMessage = "Failed to delete plan. Please try again."; // Default message
+      let errorMessage = "Failed to delete plan. Please try again.";
       if (err.response && err.response.status === 401) {
         errorMessage = "Session expired. Please log out and log back in.";
-        // Force logout on auth error during delete
-        localStorage.removeItem("token");
-        window.location.reload();
+        onLogout(); // Use the passed logout function
       } else if (err.response && err.response.status === 404) {
         errorMessage = "Plan not found or already deleted.";
-        // Remove from list if server says not found
         setWorkoutPlans(workoutPlans.filter((plan) => plan.id !== planId)); // Sync UI if 404
       }
       setError(errorMessage);
@@ -172,9 +162,7 @@ function Home({ isReachable, isServerWaking, onLogout }) {
           Logout
         </button>
       </div>
-
-      {/* --- This section now displays Workout Plans --- */}
-      {/* We keep the className="exercises-section" to re-use your CSS */}
+      {/* ---Workout Plans sction --- */}
       <div className="exercises-section">
         <h2>Your Workout Plans</h2>
         {isLoading ? (
@@ -187,7 +175,10 @@ function Home({ isReachable, isServerWaking, onLogout }) {
               ) : (
                 workoutPlans.map((plan) => (
                   <li key={plan.id}>
-                    <span>{plan.name}</span>
+                    {/* A Link to the detail page */}
+                    <Link to={`/plan/${plan.id}`} className="plan-link">
+                      {plan.name}
+                    </Link>
                     <button
                       onClick={() => handleDeletePlan(plan.id)}
                       className="delete-button"
@@ -201,8 +192,6 @@ function Home({ isReachable, isServerWaking, onLogout }) {
             </ul>
             {error && <p className="error-message">{error}</p>}
 
-            {/* --- This form now adds a new Workout Plan --- */}
-            {/* We keep className="add-exercise-form" to re-use your CSS */}
             <form onSubmit={handleAddPlan} className="add-exercise-form">
               <input
                 type="text"

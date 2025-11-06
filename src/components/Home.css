@@ -120,6 +120,19 @@
 .add-exercise-form button:hover {
   background-color: #535bf2;
 }
+/* Style for the new plan link */
+.plan-link {
+  color: inherit; /* Use the default text color from the parent */
+  text-decoration: none; /* Remove the underline */
+  flex-grow: 1; /* Make the link fill the available space */
+  padding: 0.25rem; /* Make it slightly easier to tap */
+  border-radius: 4px; /* Optional: small rounding */
+}
+
+.plan-link:hover {
+  text-decoration: underline;
+  background-color: rgba(255, 255, 255, 0.05);
+}
 
 /* Style for the server waking message */
 .waking-message {
