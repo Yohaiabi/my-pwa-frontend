@@ -1,14 +1,10 @@
-import React, { useState, useEffect } from "react";
-import axios from "axios";
+import { useState } from "react";
 import { Routes, Route, Navigate } from "react-router-dom"; // Import routing components
 import "./App.css";
 import Auth from "./components/Auth";
 import Home from "./components/Home";
 import WorkoutPlanPage from "./components/WorkoutPlanPage"; // Import the new page
 import { useNetworkStatus } from "./contexts/NetworkStatusContext";
-
-// Define the API URL
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:5000";
 
 // Banner component - only for OFFLINE state
 const OfflineBanner = () => (
@@ -33,19 +29,6 @@ function App() {
   const isServerWaking = networkStatus === STATUS.WAKING_UP;
   // Variable to check if completely offline
   const isOffline = networkStatus === STATUS.OFFLINE;
-
-  // Pre-warm effect
-  useEffect(() => {
-    // This effect now only handles pre-warm, token is managed separately
-    const storedToken = localStorage.getItem("token");
-    if (!storedToken && networkStatus === STATUS.ONLINE) {
-      // Only ping if not logged in and confirmed online
-      axios
-        .get(`${API_BASE_URL}/api/test`)
-        .then(() => console.log("Server pre-warm ping sent."))
-        .catch((err) => console.error("Server pre-warm failed:", err.message));
-    }
-  }, [networkStatus, STATUS.ONLINE]); // Re-run if network status changes
 
   const handleLoginSuccess = (newToken) => {
     localStorage.setItem("token", newToken);
