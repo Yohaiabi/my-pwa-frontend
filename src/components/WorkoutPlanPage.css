@@ -44,6 +44,47 @@
   border: 1px solid #444;
 }
 
+/* --- Exercise List Styling --- */
+.plan-details-section ul {
+  list-style-type: none; /* Remove default bullets */
+  padding: 0;
+  margin: 0 0 20px 0;
+}
+
+.exercise-item {
+  display: flex;
+  justify-content: space-between; /* Text on left, button on right */
+  align-items: center;
+  padding: 10px 15px;
+  margin-bottom: 10px;
+  background-color: #333; /* Contrast against the section background */
+  border-radius: 8px;
+  border: 1px solid #444;
+}
+
+.exercise-name {
+  flex-grow: 1; /* Pushes the button to the right */
+  font-size: 16px;
+  /* Ready to be styled as a link later */
+}
+
+.exercise-item .delete-button {
+  margin-left: 15px;
+  flex-shrink: 0; /* Prevent the button from shrinking */
+  background-color: #d9534f; /* Make the delete button red */
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: 5px 10px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.exercise-item .delete-button:hover {
+  background-color: #c9302c;
+}
+
+/* --- Add Exercise Form --- */
 .add-exercise-form {
   display: flex;
   gap: 0.5rem; /* Space between input and button */
