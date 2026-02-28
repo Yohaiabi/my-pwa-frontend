@@ -179,7 +179,20 @@ function ExerciseDetailsPage({ isReachable, isServerWaking }) {
             </div>
 
             <div className="form-group">
-              <label htmlFor="video_url">Video URL</label>
+              <label htmlFor="video_url">
+                Video URL
+                {/* Added clickable link feature */}
+                {formData.video_url && (
+                  <a
+                    href={formData.video_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="watch-video-link"
+                  >
+                    (Watch Video)
+                  </a>
+                )}
+              </label>
               <input
                 type="url"
                 id="video_url"

@@ -181,7 +181,12 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
               ) : (
                 exercises.map((exercise) => (
                   <li key={exercise.id} className="exercise-item">
-                    <span className="exercise-name">{exercise.name}</span>
+                    <Link
+                      to={`/plan/${planId}/exercise/${exercise.id}`}
+                      className="exercise-name"
+                    >
+                      {exercise.name}
+                    </Link>
                     <button
                       onClick={() => handleDeleteExercise(exercise.id)}
                       className="delete-button"
