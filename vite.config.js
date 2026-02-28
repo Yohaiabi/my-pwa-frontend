@@ -10,6 +10,7 @@ export default defineConfig({
       registerType: "autoUpdate", // Automatically update the app when a new version is available
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg}"], // Pre-cache these file types
+        cleanupOutdatedCaches: true, // Forces the browser to delete old app versions
       },
       manifest: {
         name: "LiftLog: Strength Tracker",
