@@ -63,9 +63,15 @@
 }
 
 .exercise-name {
-  flex-grow: 1; /* Pushes the button to the right */
+  flex-grow: 1;
   font-size: 16px;
-  /* Ready to be styled as a link later */
+  text-decoration: none; /* Remove default link underline */
+  color: #ffffff;
+  transition: color 0.2s ease;
+}
+
+.exercise-name:hover {
+  color: #646cff; /* Match the primary app theme color */
 }
 
 .exercise-item .delete-button {
