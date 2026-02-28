@@ -98,13 +98,21 @@ function ExerciseDetailsPage({ isReachable, isServerWaking }) {
     setError("");
     setSuccessMsg("");
 
+    // Prepare data: convert empty strings to 0 for the database
+    const payload = {
+      ...formData,
+      sets: formData.sets === "" ? 0 : Number(formData.sets),
+      reps: formData.reps === "" ? 0 : Number(formData.reps),
+      weight: formData.weight === "" ? 0 : Number(formData.weight),
+    };
+
     try {
       const token = localStorage.getItem("token");
       if (!token) throw new Error("User not authenticated");
 
       await axios.put(
         `${API_BASE_URL}/api/workout_plans/${planId}/exercises/${exerciseId}`,
-        formData,
+        payload,
         { headers: { Authorization: `Bearer ${token}` } },
       );
 
