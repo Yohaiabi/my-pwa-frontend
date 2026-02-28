@@ -53,31 +53,58 @@
 
 .exercise-item {
   display: flex;
-  justify-content: space-between; /* Text on left, button on right */
-  align-items: center;
-  padding: 10px 15px;
+  flex-direction: column; /* Stack main row and accordion */
   margin-bottom: 10px;
-  background-color: #333; /* Contrast against the section background */
+  background-color: #333;
   border-radius: 8px;
   border: 1px solid #444;
+  overflow: hidden; /* Keep rounded corners when accordion opens */
+}
+
+.exercise-main-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 15px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.exercise-main-row:hover {
+  background-color: #3a3a3a;
 }
 
 .exercise-name {
   flex-grow: 1;
   font-size: 16px;
-  text-decoration: none; /* Remove default link underline */
   color: #ffffff;
-  transition: color 0.2s ease;
+  user-select: none; /* Prevent text selection on click */
 }
 
-.exercise-name:hover {
-  color: #646cff; /* Match the primary app theme color */
+.exercise-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+/* New Edit button styling */
+.edit-button {
+  background-color: #646cff;
+  color: white;
+  text-decoration: none;
+  border-radius: 4px;
+  padding: 5px 10px;
+  font-size: 0.9rem;
+  transition: background-color 0.2s ease;
+}
+
+.edit-button:hover {
+  background-color: #535bf2;
 }
 
 .exercise-item .delete-button {
-  margin-left: 15px;
-  flex-shrink: 0; /* Prevent the button from shrinking */
-  background-color: #d9534f; /* Make the delete button red */
+  flex-shrink: 0;
+  background-color: #d9534f;
   color: white;
   border: none;
   border-radius: 4px;
@@ -88,6 +115,20 @@
 
 .exercise-item .delete-button:hover {
   background-color: #c9302c;
+}
+
+/* --- Accordion Styling --- */
+.exercise-details-accordion {
+  padding: 12px 15px;
+  background-color: #242424;
+  border-top: 1px solid #444;
+  font-size: 0.95rem;
+  color: #ccc;
+  text-align: left;
+}
+
+.exercise-details-accordion p {
+  margin: 0;
 }
 
 /* --- Add Exercise Form --- */

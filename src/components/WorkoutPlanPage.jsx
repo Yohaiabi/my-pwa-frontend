@@ -15,6 +15,8 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
   const [newExerciseName, setNewExerciseName] = useState(""); // Will hold the input value
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  // Track which exercises are expanded (accordion style)
+  const [expandedExercises, setExpandedExercises] = useState({});
 
   // Determine if the form should be disabled
   const isDisabled = isLoading || isServerWaking || !isReachable;
@@ -37,7 +39,7 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
         );
         setPlanDetails(planResponse.data);
 
-        // 2. Fetch exercises for this plan
+        // 2. Fetch exercises for this plan (now includes sets, reps, weight)
         const exercisesResponse = await axios.get(
           `${API_BASE_URL}/api/workout_plans/${planId}/exercises`,
           { headers },
@@ -67,6 +69,14 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
     }
   }, [planId, isReachable, isServerWaking]); // Re-run if any of these change
 
+  // Toggle accordion visibility for a specific exercise
+  const toggleAccordion = (exerciseId) => {
+    setExpandedExercises((prev) => ({
+      ...prev,
+      [exerciseId]: !prev[exerciseId],
+    }));
+  };
+
   // --- Function to handle adding an exercise ---
   const handleAddExercise = async (e) => {
     e.preventDefault();
@@ -93,10 +103,16 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
         { headers: { Authorization: `Bearer ${token}` } },
       );
 
-      // Add the new exercise to the list
+      // Add the new exercise to the list with default 0s for the accordion
       setExercises((prev) => [
         ...prev,
-        { id: response.data.id, name: response.data.name },
+        {
+          id: response.data.id,
+          name: response.data.name,
+          sets: 0,
+          reps: 0,
+          weight: 0,
+        },
       ]);
       setNewExerciseName(""); // Clear the input field
     } catch (err) {
@@ -181,19 +197,47 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
               ) : (
                 exercises.map((exercise) => (
                   <li key={exercise.id} className="exercise-item">
-                    <Link
-                      to={`/plan/${planId}/exercise/${exercise.id}`}
-                      className="exercise-name"
+                    {/* Main row triggers accordion */}
+                    <div
+                      className="exercise-main-row"
+                      onClick={() => toggleAccordion(exercise.id)}
                     >
-                      {exercise.name}
-                    </Link>
-                    <button
-                      onClick={() => handleDeleteExercise(exercise.id)}
-                      className="delete-button"
-                      disabled={isDisabled}
-                    >
-                      Delete
-                    </button>
+                      <span className="exercise-name">
+                        {expandedExercises[exercise.id] ? "▼" : "▶"}{" "}
+                        {exercise.name}
+                      </span>
+
+                      {/* Stop propagation so clicking buttons doesn't close accordion */}
+                      <div
+                        className="exercise-actions"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <Link
+                          to={`/plan/${planId}/exercise/${exercise.id}`}
+                          className="edit-button"
+                        >
+                          Edit
+                        </Link>
+                        <button
+                          onClick={() => handleDeleteExercise(exercise.id)}
+                          className="delete-button"
+                          disabled={isDisabled}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Accordion content */}
+                    {expandedExercises[exercise.id] && (
+                      <div className="exercise-details-accordion">
+                        <p>
+                          <strong>Sets:</strong> {exercise.sets} |{" "}
+                          <strong>Reps:</strong> {exercise.reps} |{" "}
+                          <strong>Weight:</strong> {exercise.weight}
+                        </p>
+                      </div>
+                    )}
                   </li>
                 ))
               )}

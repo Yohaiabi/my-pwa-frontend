@@ -108,3 +108,32 @@
   margin-top: 0.5rem;
   font-weight: 500;
 }
+
+.form-actions {
+  display: flex;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.reset-button {
+  flex: 1;
+  padding: 0.8rem;
+  font-size: 1rem;
+  font-weight: bold;
+  border: 1px solid #d9534f;
+  border-radius: 6px;
+  background-color: transparent;
+  color: #d9534f;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.reset-button:hover:not(:disabled) {
+  background-color: #d9534f;
+  color: white;
+}
+
+.save-button {
+  flex: 2;
+  margin-top: 0; /* Override old margin */
+}
