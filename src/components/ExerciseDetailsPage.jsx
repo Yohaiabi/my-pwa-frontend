@@ -11,6 +11,7 @@ function ExerciseDetailsPage({ isReachable, isServerWaking }) {
 
   // --- State ---
   const [exerciseName, setExerciseName] = useState("");
+  const [originalData, setOriginalData] = useState(null); // Track original fetch for dirty check
   const [formData, setFormData] = useState({
     sets: "",
     reps: "",
@@ -23,9 +24,6 @@ function ExerciseDetailsPage({ isReachable, isServerWaking }) {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
-
-  // Determine if the form should be disabled
-  const isDisabled = isLoading || isSaving || isServerWaking || !isReachable;
 
   // --- Fetch data on mount ---
   useEffect(() => {
@@ -43,14 +41,18 @@ function ExerciseDetailsPage({ isReachable, isServerWaking }) {
 
         // Populate the state with fetched data
         setExerciseName(response.data.name);
-        setFormData({
+
+        const fetchedData = {
           // If the DB returns 0 (default), set it to empty string so the input is clear
           sets: response.data.sets === 0 ? "" : response.data.sets,
           reps: response.data.reps === 0 ? "" : response.data.reps,
           weight: response.data.weight === 0 ? "" : response.data.weight,
           video_url: response.data.video_url,
           notes: response.data.notes,
-        });
+        };
+
+        setFormData(fetchedData);
+        setOriginalData(fetchedData); // Save copy to detect changes
       } catch (err) {
         console.error("Error fetching exercise details:", err);
         if (
@@ -85,6 +87,27 @@ function ExerciseDetailsPage({ isReachable, isServerWaking }) {
     setSuccessMsg("");
   };
 
+  // --- Handle Reset ---
+  const handleReset = () => {
+    if (window.confirm("Are you sure you want to reset all fields?")) {
+      setFormData({
+        sets: "",
+        reps: "",
+        weight: "",
+        video_url: "",
+        notes: "",
+      });
+      setSuccessMsg("");
+    }
+  };
+
+  // --- Dirty State & Disable Logic ---
+  const isDirty =
+    originalData && JSON.stringify(formData) !== JSON.stringify(originalData);
+  // Disable if loading, saving, offline, or if NO changes were made
+  const isDisabled = isLoading || isSaving || isServerWaking || !isReachable;
+  const isSaveDisabled = isDisabled || !isDirty;
+
   // --- Handle form submission (Save) ---
   const handleSave = async (e) => {
     e.preventDefault();
@@ -117,6 +140,7 @@ function ExerciseDetailsPage({ isReachable, isServerWaking }) {
       );
 
       setSuccessMsg("Changes saved successfully!");
+      setOriginalData(formData); // Update original data to match current state (not dirty anymore)
     } catch (err) {
       console.error("Error saving exercise:", err);
       if (err.response && err.response.status === 401) {
@@ -190,7 +214,6 @@ function ExerciseDetailsPage({ isReachable, isServerWaking }) {
             <div className="form-group">
               <label htmlFor="video_url">
                 Video URL
-                {/* Added clickable link feature */}
                 {formData.video_url && (
                   <a
                     href={formData.video_url}
@@ -226,9 +249,23 @@ function ExerciseDetailsPage({ isReachable, isServerWaking }) {
               />
             </div>
 
-            <button type="submit" className="save-button" disabled={isDisabled}>
-              {isSaving ? "Saving..." : "Save Changes"}
-            </button>
+            <div className="form-actions">
+              <button
+                type="button"
+                className="reset-button"
+                onClick={handleReset}
+                disabled={isDisabled}
+              >
+                Reset
+              </button>
+              <button
+                type="submit"
+                className="save-button"
+                disabled={isSaveDisabled}
+              >
+                {isSaving ? "Saving..." : "Save Changes"}
+              </button>
+            </div>
 
             {successMsg && <p className="success-message">{successMsg}</p>}
           </form>
