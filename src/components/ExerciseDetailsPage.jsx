@@ -12,9 +12,9 @@ function ExerciseDetailsPage({ isReachable, isServerWaking }) {
   // --- State ---
   const [exerciseName, setExerciseName] = useState("");
   const [formData, setFormData] = useState({
-    sets: 0,
-    reps: 0,
-    weight: 0,
+    sets: "",
+    reps: "",
+    weight: "",
     video_url: "",
     notes: "",
   });
@@ -44,9 +44,10 @@ function ExerciseDetailsPage({ isReachable, isServerWaking }) {
         // Populate the state with fetched data
         setExerciseName(response.data.name);
         setFormData({
-          sets: response.data.sets,
-          reps: response.data.reps,
-          weight: response.data.weight,
+          // If the DB returns 0 (default), set it to empty string so the input is clear
+          sets: response.data.sets === 0 ? "" : response.data.sets,
+          reps: response.data.reps === 0 ? "" : response.data.reps,
+          weight: response.data.weight === 0 ? "" : response.data.weight,
           video_url: response.data.video_url,
           notes: response.data.notes,
         });
@@ -164,7 +165,7 @@ function ExerciseDetailsPage({ isReachable, isServerWaking }) {
               </div>
 
               <div className="form-group">
-                <label htmlFor="weight">Weight (kg)</label>
+                <label htmlFor="weight">Weight</label>
                 <input
                   type="number"
                   id="weight"

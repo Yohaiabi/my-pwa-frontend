@@ -159,7 +159,7 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
             : error
               ? "Error" // Show error text
               : planDetails
-                ? "Plan " + planDetails.name // Show the actual plan name
+                ? planDetails.name // Show the actual plan name
                 : "Workout Plan"}
         </h1>
         <Link to="/" className="back-button">
