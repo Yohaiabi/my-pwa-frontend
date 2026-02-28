@@ -3,23 +3,24 @@ import { useParams, Link } from "react-router-dom";
 import axios from "axios";
 import "./WorkoutPlanPage.css";
 
-// Added API URL
+// API URL from environment
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 function WorkoutPlanPage({ isReachable, isServerWaking }) {
   const { planId } = useParams();
 
   // --- State ---
-  const [planDetails, setPlanDetails] = useState(null); // Will hold {id, name}
-  const [exercises, setExercises] = useState([]); // Will hold the list of exercises for this plan
-  const [newExerciseName, setNewExerciseName] = useState(""); // Will hold the input value
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [planDetails, setPlanDetails] = useState(null);
+  const [exercises, setExercises] = useState([]);
+  const [newExerciseName, setNewExerciseName] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
-  // Track which exercises are expanded (accordion style)
   const [expandedExercises, setExpandedExercises] = useState({});
 
-  // Determine if the form should be disabled
-  const isDisabled = isLoading || isServerWaking || !isReachable;
+  // Unified disabled state for all buttons/inputs
+  const isDisabled =
+    isLoading || isServerWaking || !isReachable || isProcessing;
 
   // --- Fetch data on mount ---
   useEffect(() => {
@@ -39,7 +40,7 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
         );
         setPlanDetails(planResponse.data);
 
-        // 2. Fetch exercises for this plan (now includes sets, reps, weight)
+        // 2. Fetch exercises for this plan
         const exercisesResponse = await axios.get(
           `${API_BASE_URL}/api/workout_plans/${planId}/exercises`,
           { headers },
@@ -60,16 +61,15 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
       }
     };
 
-    // Only fetch if the server might be reachable
     if (isReachable || isServerWaking) {
       fetchPlanAndExercises();
     } else {
       setError("Cannot load plan details. You are offline.");
       setIsLoading(false);
     }
-  }, [planId, isReachable, isServerWaking]); // Re-run if any of these change
+  }, [planId, isReachable, isServerWaking]);
 
-  // Toggle accordion visibility for a specific exercise
+  // Toggle accordion visibility
   const toggleAccordion = (exerciseId) => {
     setExpandedExercises((prev) => ({
       ...prev,
@@ -77,111 +77,85 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
     }));
   };
 
-  // --- Function to handle adding an exercise ---
+  // --- Add Exercise ---
   const handleAddExercise = async (e) => {
     e.preventDefault();
+    if (isDisabled) return;
 
-    if (!isReachable) {
-      setError("Cannot add exercise while offline or server is waking up.");
-      return;
-    }
     if (!newExerciseName.trim()) {
       setError("Exercise name cannot be empty.");
       return;
     }
 
-    setError(""); // Clear previous errors BEFORE making the request
+    setIsProcessing(true);
+    setError("");
 
     try {
       const token = localStorage.getItem("token");
-      if (!token) throw new Error("User not authenticated");
-
-      // Send POST request to add the exercise to the plan
       const response = await axios.post(
         `${API_BASE_URL}/api/workout_plans/${planId}/exercises`,
         { name: newExerciseName },
         { headers: { Authorization: `Bearer ${token}` } },
       );
 
-      // Add the new exercise to the list with default 0s for the accordion
-      setExercises((prev) => [
-        ...prev,
-        {
-          id: response.data.id,
-          name: response.data.name,
-          sets: 0,
-          reps: 0,
-          weight: 0,
-        },
-      ]);
-      setNewExerciseName(""); // Clear the input field
+      // Add exercise with full stats from server response
+      setExercises((prev) => [...prev, response.data]);
+      setNewExerciseName("");
     } catch (err) {
       console.error("Error adding exercise:", err);
-      let errorMessage = "Failed to add exercise. Please try again.";
-      if (err.response && err.response.status === 409) {
-        errorMessage = "This exercise is already in the plan."; // Handle duplicates
-      } else if (err.response && err.response.status === 401) {
-        errorMessage = "Session expired. Please log out and log back in.";
-      }
-      setError(errorMessage);
+      // Use specific error message from server (e.g., "Already in plan")
+      const errMsg = err.response?.data?.error || "Failed to add exercise.";
+      setError(errMsg);
+    } finally {
+      setIsProcessing(false);
     }
   };
 
-  // --- Function to handle removing an exercise ---
+  // --- Remove Single Exercise ---
   const handleDeleteExercise = async (exerciseId) => {
-    if (
-      !window.confirm(
-        "Are you sure you want to remove this exercise from the plan?",
-      )
-    ) {
-      return;
-    }
+    if (!window.confirm("Remove this exercise from the plan?")) return;
+    if (isDisabled) return;
 
-    if (!isReachable) {
-      setError("Cannot remove exercise while offline or server is waking up.");
-      return;
-    }
-
+    setIsProcessing(true);
     setError("");
 
     try {
       const token = localStorage.getItem("token");
-      if (!token) throw new Error("User not authenticated");
-
-      // Send DELETE request
       await axios.delete(
         `${API_BASE_URL}/api/workout_plans/${planId}/exercises/${exerciseId}`,
         { headers: { Authorization: `Bearer ${token}` } },
       );
 
-      // Remove the exercise from the list shown on screen immediately
       setExercises(exercises.filter((ex) => ex.id !== exerciseId));
     } catch (err) {
       console.error("Error removing exercise:", err);
-      if (err.response && err.response.status === 401) {
-        setError("Session expired. Please log out and log back in.");
-      } else {
-        setError("Failed to remove exercise. Please try again.");
-      }
+      setError("Failed to remove exercise.");
+    } finally {
+      setIsProcessing(false);
     }
   };
 
-  // --- Function to handle removing all the exercises ---
+  // --- Remove All Exercises ---
   const handleClearAllExercises = async () => {
     if (!window.confirm("Remove ALL exercises from this plan?")) return;
+    if (isDisabled) return;
+
+    setIsProcessing(true);
     try {
       const token = localStorage.getItem("token");
       await axios.delete(
         `${API_BASE_URL}/api/workout_plans/${planId}/exercises`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        },
+        { headers: { Authorization: `Bearer ${token}` } },
       );
-      setExercises([]); // Clear UI
+      setExercises([]);
+      setError("");
     } catch (err) {
       setError("Failed to clear exercises.");
+    } finally {
+      setIsProcessing(false);
     }
   };
+
   return (
     <div className="plan-page-container">
       <div className="plan-page-header">
@@ -198,7 +172,7 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
             className="clear-exercises-btn"
             disabled={isDisabled || exercises.length === 0}
           >
-            Clear All
+            {isProcessing ? "Cleaning..." : "Clear All"}
           </button>
           <Link to="/" className="back-button">
             Back &rarr;
@@ -211,10 +185,9 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
           <p>Loading plan details...</p>
         ) : (
           <>
-            {/* --- Exercise List --- */}
             <ul>
               {exercises.length === 0 ? (
-                <p>No exercises added to this plan yet.</p>
+                <p>No exercises added yet.</p>
               ) : (
                 exercises.map((exercise) => (
                   <li key={exercise.id} className="exercise-item">
@@ -242,7 +215,7 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
                           className="delete-button"
                           disabled={isDisabled}
                         >
-                          Delete
+                          {isProcessing ? "..." : "Delete"}
                         </button>
                       </div>
                     </div>
@@ -261,23 +234,22 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
               )}
             </ul>
 
-            {/* --- Error Message (Internal) --- */}
+            {/* Error display inside the container */}
             {error && <p className="error-message">{error}</p>}
 
-            {/* --- Add Exercise Form --- */}
             <form onSubmit={handleAddExercise} className="add-exercise-form">
               <input
                 type="text"
                 value={newExerciseName}
                 onChange={(e) => {
                   setNewExerciseName(e.target.value);
-                  if (error) setError(""); // Clear error when typing
+                  if (error) setError("");
                 }}
-                placeholder="Add exercise to this plan"
+                placeholder="Add exercise name"
                 disabled={isDisabled}
               />
               <button type="submit" disabled={isDisabled}>
-                Add
+                {isProcessing ? "Adding..." : "Add"}
               </button>
             </form>
           </>
