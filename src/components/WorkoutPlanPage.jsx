@@ -182,18 +182,15 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
       setError("Failed to clear exercises.");
     }
   };
-
   return (
     <div className="plan-page-container">
       <div className="plan-page-header">
         <h1>
           {isLoading
-            ? "Loading..." // Show loading text
-            : error
-              ? "Error" // Show error text
-              : planDetails
-                ? planDetails.name // Show the actual plan name
-                : "Workout Plan"}
+            ? "Loading..."
+            : planDetails
+              ? planDetails.name
+              : "Workout Plan"}
         </h1>
         <div className="header-actions">
           <button
@@ -212,18 +209,15 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
       <div className="plan-details-section">
         {isLoading ? (
           <p>Loading plan details...</p>
-        ) : error ? (
-          <p className="error-message">{error}</p>
         ) : (
           <>
             {/* --- Exercise List --- */}
             <ul>
-              {exercises.length === 0 && !error ? (
+              {exercises.length === 0 ? (
                 <p>No exercises added to this plan yet.</p>
               ) : (
                 exercises.map((exercise) => (
                   <li key={exercise.id} className="exercise-item">
-                    {/* Main row triggers accordion */}
                     <div
                       className="exercise-main-row"
                       onClick={() => toggleAccordion(exercise.id)}
@@ -233,7 +227,6 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
                         {exercise.name}
                       </span>
 
-                      {/* Stop propagation so clicking buttons doesn't close accordion */}
                       <div
                         className="exercise-actions"
                         onClick={(e) => e.stopPropagation()}
@@ -254,7 +247,6 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
                       </div>
                     </div>
 
-                    {/* Accordion content */}
                     {expandedExercises[exercise.id] && (
                       <div className="exercise-details-accordion">
                         <p>
@@ -269,12 +261,18 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
               )}
             </ul>
 
+            {/* --- Error Message (Internal) --- */}
+            {error && <p className="error-message">{error}</p>}
+
             {/* --- Add Exercise Form --- */}
             <form onSubmit={handleAddExercise} className="add-exercise-form">
               <input
                 type="text"
                 value={newExerciseName}
-                onChange={(e) => setNewExerciseName(e.target.value)}
+                onChange={(e) => {
+                  setNewExerciseName(e.target.value);
+                  if (error) setError(""); // Clear error when typing
+                }}
                 placeholder="Add exercise to this plan"
                 disabled={isDisabled}
               />
