@@ -3,7 +3,8 @@ import { Routes, Route, Navigate } from "react-router-dom"; // Import routing co
 import "./App.css";
 import Auth from "./components/Auth";
 import Home from "./components/Home";
-import WorkoutPlanPage from "./components/WorkoutPlanPage"; // Import the new page
+import WorkoutPlanPage from "./components/WorkoutPlanPage";
+import ExerciseDetailsPage from "./components/ExerciseDetailsPage"; // Import the new page
 import { useNetworkStatus } from "./contexts/NetworkStatusContext";
 
 // Banner component - only for OFFLINE state
@@ -84,6 +85,16 @@ function App() {
               path="/plan/:planId"
               element={
                 <WorkoutPlanPage
+                  isReachable={isReachable}
+                  isServerWaking={isServerWaking}
+                />
+              }
+            />
+            {/* --- New Route for Exercise Details --- */}
+            <Route
+              path="/plan/:planId/exercise/:exerciseId"
+              element={
+                <ExerciseDetailsPage
                   isReachable={isReachable}
                   isServerWaking={isServerWaking}
                 />
