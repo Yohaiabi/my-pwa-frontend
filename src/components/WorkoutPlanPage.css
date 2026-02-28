@@ -164,3 +164,32 @@
 .add-exercise-form button:hover {
   background-color: #535bf2;
 }
+
+.header-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.clear-exercises-btn {
+  background-color: transparent;
+  color: #d9534f;
+  border: 1px solid #d9534f;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.clear-exercises-btn:hover:not(:disabled) {
+  background-color: #d9534f;
+  color: white;
+}
+
+.clear-exercises-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  border-color: #555;
+  color: #555;
+}

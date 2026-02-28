@@ -62,6 +62,27 @@ function Home({ isReachable, isServerWaking, onLogout }) {
     onLogout();
   };
 
+  // --- Function to handle Deleting all workout plans ---
+  const handleDeleteAllPlans = async () => {
+    if (
+      !window.confirm(
+        "WARNING: Are you sure you want to delete ALL your workout plans? This cannot be undone.",
+      )
+    )
+      return;
+    if (!isReachable) return setError("Server unreachable.");
+
+    try {
+      const token = localStorage.getItem("token");
+      await axios.delete(`${API_BASE_URL}/api/workout_plans`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setWorkoutPlans([]); // Clear UI
+    } catch (err) {
+      setError("Failed to delete all plans.");
+    }
+  };
+
   // --- Function to handle adding a new workout plan ---
   const handleAddPlan = async (e) => {
     e.preventDefault();
@@ -89,7 +110,7 @@ function Home({ isReachable, isServerWaking, onLogout }) {
         { name: newPlanName }, // Request body with the name
         {
           headers: { Authorization: `Bearer ${token}` }, // Auth header
-        }
+        },
       );
 
       // Add the new plan to the list (append to end, as API sorts by created_at)
@@ -204,6 +225,16 @@ function Home({ isReachable, isServerWaking, onLogout }) {
                 Add Plan
               </button>
             </form>
+            {/* Delete Button */}
+            {workoutPlans.length > 0 && (
+              <button
+                onClick={handleDeleteAllPlans}
+                className="clear-all-button"
+                disabled={isDisabled}
+              >
+                Delete All Plans
+              </button>
+            )}
           </>
         )}
       </div>

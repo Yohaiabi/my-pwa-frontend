@@ -166,6 +166,23 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
     }
   };
 
+  // --- Function to handle removing all the exercises ---
+  const handleClearAllExercises = async () => {
+    if (!window.confirm("Remove ALL exercises from this plan?")) return;
+    try {
+      const token = localStorage.getItem("token");
+      await axios.delete(
+        `${API_BASE_URL}/api/workout_plans/${planId}/exercises`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      );
+      setExercises([]); // Clear UI
+    } catch (err) {
+      setError("Failed to clear exercises.");
+    }
+  };
+
   return (
     <div className="plan-page-container">
       <div className="plan-page-header">
@@ -178,9 +195,18 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
                 ? planDetails.name // Show the actual plan name
                 : "Workout Plan"}
         </h1>
-        <Link to="/" className="back-button">
-          Back &rarr;
-        </Link>
+        <div className="header-actions">
+          <button
+            onClick={handleClearAllExercises}
+            className="clear-exercises-btn"
+            disabled={isDisabled || exercises.length === 0}
+          >
+            Clear All
+          </button>
+          <Link to="/" className="back-button">
+            Back &rarr;
+          </Link>
+        </div>
       </div>
 
       <div className="plan-details-section">
