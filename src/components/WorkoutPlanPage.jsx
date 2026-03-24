@@ -107,13 +107,13 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
   const sensors = useSensors(
     useSensor(TouchSensor, {
       activationConstraint: {
-        delay: 200,
-        tolerance: 10,
+        delay: 250,
+        tolerance: 15,
       },
     }),
     useSensor(PointerSensor, {
       activationConstraint: {
-        distance: 5,
+        distance: 8,
       },
     }),
     useSensor(KeyboardSensor, {
@@ -159,8 +159,18 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
     }));
   };
 
+  // Lock scrolling during drag
+  const handleDragStart = () => {
+    document.body.style.overflow = "hidden";
+    document.body.style.touchAction = "none";
+  };
+
   // --- Handle Drag End ---
   const handleDragEnd = async (event) => {
+    // Unlock scrolling
+    document.body.style.overflow = "auto";
+    document.body.style.touchAction = "auto";
+
     const { active, over } = event;
     if (!over || active.id === over.id) return;
 
@@ -274,6 +284,7 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
             <DndContext
               sensors={sensors}
               collisionDetection={closestCenter}
+              onDragStart={handleDragStart}
               onDragEnd={handleDragEnd}
             >
               <SortableContext
