@@ -202,6 +202,8 @@
   user-select: none;
   display: flex;
   align-items: center;
+  /* Prevent the browser from scrolling the page when dragging the handle */
+  touch-action: none;
 }
 
 .drag-handle:active {
