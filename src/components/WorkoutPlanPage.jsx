@@ -3,13 +3,98 @@ import { useParams, Link } from "react-router-dom";
 import axios from "axios";
 import "./WorkoutPlanPage.css";
 
-// API URL from environment
+// --- DND Kit Imports ---
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  TouchSensor,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+  useSortable,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+
+// --- Sortable Item Component ---
+function SortableExerciseItem({
+  exercise,
+  isExpanded,
+  onToggle,
+  onDelete,
+  isDisabled,
+  planId,
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: exercise.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    zIndex: isDragging ? 1000 : 1,
+    opacity: isDragging ? 0.6 : 1,
+  };
+
+  return (
+    <li
+      ref={setNodeRef}
+      style={style}
+      className={`exercise-item ${isDragging ? "dragging" : ""}`}
+    >
+      <div className="exercise-main-row" onClick={() => onToggle(exercise.id)}>
+        {/* Drag handle specifically for the icon */}
+        <span className="drag-handle" {...attributes} {...listeners}>
+          ⠿
+        </span>
+        <span className="exercise-name">
+          {isExpanded ? "▼" : "▶"} {exercise.name}
+        </span>
+
+        <div className="exercise-actions" onClick={(e) => e.stopPropagation()}>
+          <Link
+            to={`/plan/${planId}/exercise/${exercise.id}`}
+            className="edit-button"
+          >
+            Edit
+          </Link>
+          <button
+            onClick={() => onDelete(exercise.id)}
+            className="delete-button"
+            disabled={isDisabled}
+          >
+            Delete
+          </button>
+        </div>
+      </div>
+
+      {isExpanded && (
+        <div className="exercise-details-accordion">
+          <p>
+            <strong>Sets:</strong> {exercise.sets} | <strong>Reps:</strong>{" "}
+            {exercise.reps} | <strong>Weight:</strong> {exercise.weight}
+          </p>
+        </div>
+      )}
+    </li>
+  );
+}
 
 function WorkoutPlanPage({ isReachable, isServerWaking }) {
   const { planId } = useParams();
-
-  // --- State ---
   const [isProcessing, setIsProcessing] = useState(false);
   const [planDetails, setPlanDetails] = useState(null);
   const [exercises, setExercises] = useState([]);
@@ -18,58 +103,48 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
   const [error, setError] = useState("");
   const [expandedExercises, setExpandedExercises] = useState({});
 
-  // Unified disabled state for all buttons/inputs
+  // Configure sensors for touch and mouse
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 250, tolerance: 5 },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
+  );
+
   const isDisabled =
     isLoading || isServerWaking || !isReachable || isProcessing;
 
-  // --- Fetch data on mount ---
   useEffect(() => {
     const fetchPlanAndExercises = async () => {
       setIsLoading(true);
       setError("");
       try {
         const token = localStorage.getItem("token");
-        if (!token) throw new Error("User not authenticated");
-
         const headers = { Authorization: `Bearer ${token}` };
 
-        // 1. Fetch plan details
         const planResponse = await axios.get(
           `${API_BASE_URL}/api/workout_plans/${planId}`,
           { headers },
         );
         setPlanDetails(planResponse.data);
 
-        // 2. Fetch exercises for this plan
         const exercisesResponse = await axios.get(
           `${API_BASE_URL}/api/workout_plans/${planId}/exercises`,
           { headers },
         );
         setExercises(exercisesResponse.data);
       } catch (err) {
-        console.error("Error fetching data:", err);
-        if (
-          err.response &&
-          (err.response.status === 401 || err.response.status === 404)
-        ) {
-          setError("Plan not found or session expired.");
-        } else {
-          setError("Failed to load plan details.");
-        }
+        setError("Failed to load plan details.");
       } finally {
         setIsLoading(false);
       }
     };
-
-    if (isReachable || isServerWaking) {
-      fetchPlanAndExercises();
-    } else {
-      setError("Cannot load plan details. You are offline.");
-      setIsLoading(false);
-    }
+    if (isReachable || isServerWaking) fetchPlanAndExercises();
   }, [planId, isReachable, isServerWaking]);
 
-  // Toggle accordion visibility
   const toggleAccordion = (exerciseId) => {
     setExpandedExercises((prev) => ({
       ...prev,
@@ -77,19 +152,39 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
     }));
   };
 
-  // --- Add Exercise ---
+  // --- Handle Drag End ---
+  const handleDragEnd = async (event) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    const oldIndex = exercises.findIndex((ex) => ex.id === active.id);
+    const newIndex = exercises.findIndex((ex) => ex.id === over.id);
+
+    const newOrder = arrayMove(exercises, oldIndex, newIndex);
+    setExercises(newOrder); // Update UI immediately
+
+    try {
+      const token = localStorage.getItem("token");
+      await axios.put(
+        `${API_BASE_URL}/api/workout_plans/${planId}/exercises/reorder`,
+        { exercise_ids: newOrder.map((ex) => ex.id) },
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+    } catch (err) {
+      console.error("Failed to save new order", err);
+      setError("Failed to save exercise order.");
+    }
+  };
+
   const handleAddExercise = async (e) => {
     e.preventDefault();
     if (isDisabled) return;
-
     if (!newExerciseName.trim()) {
-      setError("Exercise name cannot be empty.");
+      setError("Exercise name required.");
       return;
     }
-
     setIsProcessing(true);
     setError("");
-
     try {
       const token = localStorage.getItem("token");
       const response = await axios.post(
@@ -97,60 +192,48 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
         { name: newExerciseName },
         { headers: { Authorization: `Bearer ${token}` } },
       );
-
-      // Add exercise with full stats from server response
       setExercises((prev) => [...prev, response.data]);
       setNewExerciseName("");
     } catch (err) {
-      console.error("Error adding exercise:", err);
-      // Use specific error message from server (e.g., "Already in plan")
-      const errMsg = err.response?.data?.error || "Failed to add exercise.";
-      setError(errMsg);
+      setError(err.response?.data?.error || "Failed to add exercise.");
     } finally {
       setIsProcessing(false);
     }
   };
 
-  // --- Remove Single Exercise ---
   const handleDeleteExercise = async (exerciseId) => {
-    if (!window.confirm("Remove this exercise from the plan?")) return;
-    if (isDisabled) return;
-
+    if (!window.confirm("Remove this exercise?")) return;
     setIsProcessing(true);
-    setError("");
-
     try {
       const token = localStorage.getItem("token");
       await axios.delete(
         `${API_BASE_URL}/api/workout_plans/${planId}/exercises/${exerciseId}`,
-        { headers: { Authorization: `Bearer ${token}` } },
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        },
       );
-
       setExercises(exercises.filter((ex) => ex.id !== exerciseId));
     } catch (err) {
-      console.error("Error removing exercise:", err);
       setError("Failed to remove exercise.");
     } finally {
       setIsProcessing(false);
     }
   };
 
-  // --- Remove All Exercises ---
   const handleClearAllExercises = async () => {
-    if (!window.confirm("Remove ALL exercises from this plan?")) return;
-    if (isDisabled) return;
-
+    if (!window.confirm("Clear all exercises?")) return;
     setIsProcessing(true);
     try {
       const token = localStorage.getItem("token");
       await axios.delete(
         `${API_BASE_URL}/api/workout_plans/${planId}/exercises`,
-        { headers: { Authorization: `Bearer ${token}` } },
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        },
       );
       setExercises([]);
-      setError("");
     } catch (err) {
-      setError("Failed to clear exercises.");
+      setError("Failed to clear.");
     } finally {
       setIsProcessing(false);
     }
@@ -160,11 +243,7 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
     <div className="plan-page-container">
       <div className="plan-page-header">
         <h1>
-          {isLoading
-            ? "Loading..."
-            : planDetails
-              ? planDetails.name
-              : "Workout Plan"}
+          {isLoading ? "Loading..." : planDetails?.name || "Workout Plan"}
         </h1>
         <div className="header-actions">
           <button
@@ -172,7 +251,7 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
             className="clear-exercises-btn"
             disabled={isDisabled || exercises.length === 0}
           >
-            {isProcessing ? "Cleaning..." : "Clear All"}
+            {isProcessing ? "..." : "Clear All"}
           </button>
           <Link to="/" className="back-button">
             Back &rarr;
@@ -182,59 +261,38 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
 
       <div className="plan-details-section">
         {isLoading ? (
-          <p>Loading plan details...</p>
+          <p>Loading...</p>
         ) : (
           <>
-            <ul>
-              {exercises.length === 0 ? (
-                <p>No exercises added yet.</p>
-              ) : (
-                exercises.map((exercise) => (
-                  <li key={exercise.id} className="exercise-item">
-                    <div
-                      className="exercise-main-row"
-                      onClick={() => toggleAccordion(exercise.id)}
-                    >
-                      <span className="exercise-name">
-                        {expandedExercises[exercise.id] ? "▼" : "▶"}{" "}
-                        {exercise.name}
-                      </span>
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleDragEnd}
+            >
+              <SortableContext
+                items={exercises}
+                strategy={verticalListSortingStrategy}
+              >
+                <ul>
+                  {exercises.length === 0 ? (
+                    <p>No exercises added yet.</p>
+                  ) : (
+                    exercises.map((exercise) => (
+                      <SortableExerciseItem
+                        key={exercise.id}
+                        exercise={exercise}
+                        isExpanded={expandedExercises[exercise.id]}
+                        onToggle={toggleAccordion}
+                        onDelete={handleDeleteExercise}
+                        isDisabled={isDisabled}
+                        planId={planId}
+                      />
+                    ))
+                  )}
+                </ul>
+              </SortableContext>
+            </DndContext>
 
-                      <div
-                        className="exercise-actions"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <Link
-                          to={`/plan/${planId}/exercise/${exercise.id}`}
-                          className="edit-button"
-                        >
-                          Edit
-                        </Link>
-                        <button
-                          onClick={() => handleDeleteExercise(exercise.id)}
-                          className="delete-button"
-                          disabled={isDisabled}
-                        >
-                          {isProcessing ? "..." : "Delete"}
-                        </button>
-                      </div>
-                    </div>
-
-                    {expandedExercises[exercise.id] && (
-                      <div className="exercise-details-accordion">
-                        <p>
-                          <strong>Sets:</strong> {exercise.sets} |{" "}
-                          <strong>Reps:</strong> {exercise.reps} |{" "}
-                          <strong>Weight:</strong> {exercise.weight}
-                        </p>
-                      </div>
-                    )}
-                  </li>
-                ))
-              )}
-            </ul>
-
-            {/* Error display inside the container */}
             {error && <p className="error-message">{error}</p>}
 
             <form onSubmit={handleAddExercise} className="add-exercise-form">
@@ -245,7 +303,7 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
                   setNewExerciseName(e.target.value);
                   if (error) setError("");
                 }}
-                placeholder="Add exercise name"
+                placeholder="Add exercise"
                 disabled={isDisabled}
               />
               <button type="submit" disabled={isDisabled}>

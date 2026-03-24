@@ -193,3 +193,36 @@
   border-color: #555;
   color: #555;
 }
+
+.drag-handle {
+  cursor: grab;
+  padding: 0 10px;
+  color: #888;
+  font-size: 1.2rem;
+  user-select: none;
+  display: flex;
+  align-items: center;
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+.exercise-item.dragging {
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.4);
+  border-color: #646cff;
+  background-color: #444;
+}
+
+/* Adjust the main row to fit the handle */
+.exercise-main-row {
+  display: flex;
+  align-items: center;
+  padding: 10px 15px;
+  cursor: pointer;
+}
+
+.exercise-name {
+  flex-grow: 1;
+  margin-left: 5px; /* Space from handle */
+}
