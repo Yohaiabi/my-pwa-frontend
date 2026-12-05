@@ -136,7 +136,7 @@ function ExerciseDetailsPage({ isReachable, isServerWaking }) {
   return (
     <div className="exercise-details-container">
       <div className="exercise-details-header">
-        <h1>{isLoading ? "Loading..." : loadError ? "Error" : exerciseName}</h1>
+        <h1 dir="auto">{isLoading ? "Loading..." : loadError ? "Error" : exerciseName}</h1>
         <Link to={`/plan/${planId}`} className="back-button">
           Back &rarr;
         </Link>
@@ -221,6 +221,7 @@ function ExerciseDetailsPage({ isReachable, isServerWaking }) {
               <textarea
                 id="notes"
                 name="notes"
+                dir="auto"
                 rows="4"
                 placeholder="Add personal notes here..."
                 value={formData.notes}
