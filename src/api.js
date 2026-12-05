@@ -10,8 +10,14 @@ import axios from "axios";
  * - Exposes small typed helpers so components never build URLs or headers.
  */
 
+// VITE_API_URL overrides. The fallback depends on the build: a production
+// build that lost the env var (it happened on Vercel) must still reach the
+// real API instead of localhost.
 export const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:5000";
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.PROD
+    ? "https://my-pwa-backend-chdz.onrender.com"
+    : "http://localhost:5000");
 
 const TOKEN_KEY = "token";
 // Render free tier can take 30-60s to cold start; give data requests room.
