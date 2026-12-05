@@ -1,10 +1,7 @@
 import { useState, useEffect } from "react";
-import axios from "axios";
 import { Link } from "react-router-dom";
+import { plansApi, getErrorMessage } from "../api";
 import "./Home.css";
-
-// Get the API URL from the environment
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 // Pass onLogout from App.jsx
 function Home({ isReachable, isServerWaking, onLogout }) {
@@ -20,31 +17,18 @@ function Home({ isReachable, isServerWaking, onLogout }) {
   useEffect(() => {
     const fetchWorkoutPlans = async () => {
       setIsLoading(true);
-      setError(""); // Clear previous errors
+      setError("");
       try {
-        const token = localStorage.getItem("token");
-        if (!token) {
-          throw new Error("User not authenticated");
-        }
-
-        // Make the GET request to the new endpoint
-        const response = await axios.get(`${API_BASE_URL}/api/workout_plans`, {
-          headers: {
-            // Include the token in the Authorization header
-            Authorization: `Bearer ${token}`,
-          },
-        });
-        setWorkoutPlans(response.data); // Update state with the fetched plans
+        const response = await plansApi.list();
+        setWorkoutPlans(response.data);
       } catch (err) {
+        // A 401 is handled globally (api.js logs the user out).
         console.error("Error fetching workout plans:", err);
-        if (err.response && err.response.status === 401) {
-          setError("Session expired. Please log out and log back in.");
-        } else {
-          // Simplified general error handling for fetch
-          setError("Failed to load workout plans. Please try again.");
-        }
+        setError(
+          getErrorMessage(err, "Failed to load workout plans. Please try again."),
+        );
       } finally {
-        setIsLoading(false); // Stop loading state
+        setIsLoading(false);
       }
     };
 
@@ -53,14 +37,9 @@ function Home({ isReachable, isServerWaking, onLogout }) {
       fetchWorkoutPlans();
     } else {
       setError("Cannot load plans. You are offline.");
-      setIsLoading(false); // Ensure loading stops if offline from start
+      setIsLoading(false);
     }
   }, [isReachable, isServerWaking]); // Re-run if reachability changes
-
-  // Use the onLogout function passed from App.jsx
-  const handleLogout = () => {
-    onLogout();
-  };
 
   // --- Function to handle Deleting all workout plans ---
   const handleDeleteAllPlans = async () => {
@@ -72,14 +51,12 @@ function Home({ isReachable, isServerWaking, onLogout }) {
       return;
     if (!isReachable) return setError("Server unreachable.");
 
+    setError("");
     try {
-      const token = localStorage.getItem("token");
-      await axios.delete(`${API_BASE_URL}/api/workout_plans`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      setWorkoutPlans([]); // Clear UI
+      await plansApi.removeAll();
+      setWorkoutPlans([]);
     } catch (err) {
-      setError("Failed to delete all plans.");
+      setError(getErrorMessage(err, "Failed to delete all plans."));
     }
   };
 
@@ -87,84 +64,55 @@ function Home({ isReachable, isServerWaking, onLogout }) {
   const handleAddPlan = async (e) => {
     e.preventDefault();
 
-    // --- Check reachability first ---
     if (!isReachable) {
       setError("Cannot add plan while offline or server is waking up.");
       return;
     }
-    // --- Check if input is empty ---
     if (!newPlanName.trim()) {
       setError("Plan name cannot be empty.");
       return;
     }
 
-    setError(""); // Clear previous errors BEFORE making the request
-
+    setError("");
     try {
-      const token = localStorage.getItem("token");
-      if (!token) throw new Error("User not authenticated");
-
-      // Send POST request to add the plan
-      const response = await axios.post(
-        `${API_BASE_URL}/api/workout_plans`,
-        { name: newPlanName }, // Request body with the name
-        {
-          headers: { Authorization: `Bearer ${token}` }, // Auth header
-        },
-      );
-
-      // Add the new plan to the list (append to end, as API sorts by created_at)
+      const response = await plansApi.create(newPlanName.trim());
+      // Append to end, as the API sorts by created_at
       setWorkoutPlans((prevPlans) => [...prevPlans, response.data]);
-      setNewPlanName(""); // Clear the input field
+      setNewPlanName("");
     } catch (err) {
       console.error("Error adding plan:", err);
-      let errorMessage = "Failed to add plan. Please try again.";
-      if (err.response && err.response.status === 409) {
-        errorMessage = err.response.data.error;
-      } else if (err.response && err.response.status === 401) {
-        errorMessage = "Session expired. Please log out and log back in.";
-        onLogout(); // Use the passed logout function
-      }
-      setError(errorMessage);
+      setError(getErrorMessage(err, "Failed to add plan. Please try again."));
     }
   };
 
   // --- Function to handle deleting a workout plan ---
   const handleDeletePlan = async (planId) => {
-    if (!window.confirm(`Are you sure you want to delete this plan?`)) {
+    if (!window.confirm("Are you sure you want to delete this plan?")) {
       return;
     }
-
-    // --- Check reachability first ---
     if (!isReachable) {
       setError("Cannot delete plan while offline or server is waking up.");
       return;
     }
 
-    setError(""); // Clear previous errors
+    setError("");
+    // Functional updater: two quick deletes must not resurrect a plan.
+    const removeFromList = () =>
+      setWorkoutPlans((prevPlans) =>
+        prevPlans.filter((plan) => plan.id !== planId),
+      );
 
     try {
-      const token = localStorage.getItem("token");
-      if (!token) throw new Error("User not authenticated");
-
-      // Send DELETE request to the specific plan endpoint
-      await axios.delete(`${API_BASE_URL}/api/workout_plans/${planId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      // Remove the plan from the list shown on screen immediately
-      setWorkoutPlans(workoutPlans.filter((plan) => plan.id !== planId));
+      await plansApi.remove(planId);
+      removeFromList();
     } catch (err) {
       console.error("Error deleting plan:", err);
-      let errorMessage = "Failed to delete plan. Please try again.";
-      if (err.response && err.response.status === 401) {
-        errorMessage = "Session expired. Please log out and log back in.";
-        onLogout(); // Use the passed logout function
-      } else if (err.response && err.response.status === 404) {
-        errorMessage = "Plan not found or already deleted.";
-        setWorkoutPlans(workoutPlans.filter((plan) => plan.id !== planId)); // Sync UI if 404
+      if (err.response?.status === 404) {
+        setError("Plan not found or already deleted.");
+        removeFromList(); // Sync UI with the server
+      } else {
+        setError(getErrorMessage(err, "Failed to delete plan. Please try again."));
       }
-      setError(errorMessage);
     }
   };
 
@@ -176,14 +124,14 @@ function Home({ isReachable, isServerWaking, onLogout }) {
       <div className="header">
         <h1>LiftLog Dashboard</h1>
         <button
-          onClick={handleLogout}
+          onClick={onLogout}
           className="logout-button"
           disabled={isDisabled}
         >
           Logout
         </button>
       </div>
-      {/* ---Workout Plans sction --- */}
+      {/* --- Workout Plans section --- */}
       <div className="exercises-section">
         <h2>Your Workout Plans</h2>
         {isLoading ? (
@@ -196,7 +144,6 @@ function Home({ isReachable, isServerWaking, onLogout }) {
               ) : (
                 workoutPlans.map((plan) => (
                   <li key={plan.id}>
-                    {/* A Link to the detail page */}
                     <Link to={`/plan/${plan.id}`} className="plan-link">
                       {plan.name}
                     </Link>
@@ -225,7 +172,6 @@ function Home({ isReachable, isServerWaking, onLogout }) {
                 Add Plan
               </button>
             </form>
-            {/* Delete Button */}
             {workoutPlans.length > 0 && (
               <button
                 onClick={handleDeleteAllPlans}
