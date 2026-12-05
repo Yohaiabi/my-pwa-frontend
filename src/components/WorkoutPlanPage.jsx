@@ -59,7 +59,7 @@ function SortableExerciseItem({
           ⠿
         </span>
         <span className="exercise-name">
-          {isExpanded ? "▼" : "▶"} {exercise.name}
+          {isExpanded ? "▼" : "▶"} <bdi>{exercise.name}</bdi>
         </span>
 
         <div className="exercise-actions" onClick={(e) => e.stopPropagation()}>
@@ -233,7 +233,7 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
   return (
     <div className="plan-page-container">
       <div className="plan-page-header">
-        <h1>
+        <h1 dir="auto">
           {isLoading ? "Loading..." : planDetails?.name || "Workout Plan"}
         </h1>
         <div className="header-actions">
@@ -290,6 +290,7 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
             <form onSubmit={handleAddExercise} className="add-exercise-form">
               <input
                 type="text"
+                dir="auto"
                 value={newExerciseName}
                 onChange={(e) => {
                   setNewExerciseName(e.target.value);
