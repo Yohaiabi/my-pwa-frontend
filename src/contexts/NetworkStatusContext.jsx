@@ -1,150 +1,108 @@
-import { createContext, useState, useEffect, useContext, useRef } from "react";
-import axios from "axios";
+import {
+  createContext,
+  useState,
+  useEffect,
+  useContext,
+  useRef,
+  useCallback,
+} from "react";
+import { healthApi } from "../api";
 
-// API URL and constants
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
-const PING_INTERVAL_MS = 15000;
-const PING_TIMEOUT_MS = 5000; // Timeout for network requests (5 seconds)
+// How often to re-check the server. An external cron keeps Render awake, so
+// this only tracks reachability; while the server is waking we poll faster
+// so the UI unlocks as soon as it answers.
+const PING_INTERVAL_MS = 60000;
+const WAKING_RETRY_MS = 5000;
+// A cold-starting server will miss this timeout and show as WAKING_UP.
+const PING_TIMEOUT_MS = 8000;
 
 // --- Define possible statuses ---
 const STATUS = {
   ONLINE: "ONLINE", // Everything is fast and reachable
-  OFFLINE: "OFFLINE", // No internet or server error
-  WAKING_UP: "WAKING_UP", // Cold Start or slow response detected
+  OFFLINE: "OFFLINE", // No internet
+  WAKING_UP: "WAKING_UP", // Cold start or slow response detected
 };
 
-// Create the context with a default value
 const NetworkStatusContext = createContext({
   networkStatus: STATUS.ONLINE, // Start optimistically ONLINE
-  isReachable: true, // Assume reachable initially
+  isReachable: true,
   STATUS: STATUS,
 });
 
-// Create the Provider component
 export const NetworkStatusProvider = ({ children }) => {
-  const [networkStatus, setNetworkStatus] = useState(STATUS.ONLINE); // Start ONLINE
-  const intervalRef = useRef(null); // Ref to hold the interval ID
-  const isInitialCheck = useRef(true); // Ref to track the very first check
+  const [networkStatus, setNetworkStatus] = useState(STATUS.ONLINE);
+  const timerRef = useRef(null);
 
-  // --- Core Server Check ---
-  const checkServerStatus = async () => {
-    // 1. Check browser status first. This is the ONLY way to be OFFLINE.
+  // --- Core server check. Returns the status it observed. ---
+  const checkServerStatus = useCallback(async () => {
+    // 1. Browser status first. This is the ONLY way to be OFFLINE.
     if (!navigator.onLine) {
-      setNetworkStatus((prevStatus) => {
-        if (prevStatus !== STATUS.OFFLINE) {
-          console.log("Browser offline event -> Setting OFFLINE");
-          return STATUS.OFFLINE;
-        }
-        return prevStatus; // Return previous state if no change needed
-      });
-      return;
+      setNetworkStatus(STATUS.OFFLINE);
+      return STATUS.OFFLINE;
     }
 
-    // 2. If browser is online, try to ping the server
+    // 2. Ping /api/health: it also runs a query, so ONLINE means web + DB are up.
     try {
-      // Try to ping the server with a timeout
-      await axios.get(`${API_BASE_URL}/api/test`, { timeout: PING_TIMEOUT_MS });
-
-      // 3. Success: Set status to ONLINE if it wasn't already
-      setNetworkStatus((prevStatus) => {
-        if (prevStatus !== STATUS.ONLINE) {
-          console.log("Ping successful -> Setting ONLINE");
-          return STATUS.ONLINE;
-        }
-        return prevStatus; // Return previous state if no change needed
-      });
-      isInitialCheck.current = false; // Mark initial check as done after first success/failure
+      await healthApi.ping(PING_TIMEOUT_MS);
+      setNetworkStatus(STATUS.ONLINE);
+      return STATUS.ONLINE;
     } catch (error) {
-      // 4. Failure: ANY ping failure (timeout, 503, DNS error, etc.)
-      //    is treated as WAKING_UP, giving the server a chance to recover.
-      setNetworkStatus((prevStatus) => {
-        if (prevStatus !== STATUS.WAKING_UP) {
-          console.log(
-            `Ping failed (Error: ${error.message}). -> Setting WAKING_UP`
-          );
-          return STATUS.WAKING_UP;
-        }
-        return prevStatus; // Return previous state if no change needed
-      });
-      isInitialCheck.current = false; // Mark initial check as done even if failed
+      // 3. ANY failure (timeout, 503, DNS error) is treated as WAKING_UP,
+      //    giving the server a chance to recover.
+      console.log(`Ping failed (${error.message}) -> WAKING_UP`);
+      setNetworkStatus(STATUS.WAKING_UP);
+      return STATUS.WAKING_UP;
     }
-  };
+  }, []);
 
-  // --- Initial Check (Delayed) and Periodic Ping Effect (FIXED) ---
+  // --- Polling loop: one timer, re-armed after each check with a delay
+  //     that depends on what the check found. ---
   useEffect(() => {
-    isInitialCheck.current = true; // Mark that we are doing the initial check
-    setNetworkStatus(STATUS.ONLINE); // Start optimistically online
+    let cancelled = false;
 
-    // --- Function to run the first check AND THEN start the interval ---
-    const runInitialCheckAndStartInterval = async () => {
-      console.log("Running delayed initial check...");
-      // Wait for the first check to complete (success, timeout, or error)
-      await checkServerStatus();
-
-      // Clear any previous interval just in case (good practice)
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-      }
-
-      // NOW, after the first check is done, set up the interval
-      console.log("Initial check complete. Starting periodic interval.");
-      intervalRef.current = setInterval(checkServerStatus, PING_INTERVAL_MS);
+    const loop = async () => {
+      const status = await checkServerStatus();
+      if (cancelled) return;
+      const delay = status === STATUS.ONLINE ? PING_INTERVAL_MS : WAKING_RETRY_MS;
+      timerRef.current = setTimeout(loop, delay);
     };
 
-    // --- Delay the VERY FIRST check slightly ---
-    const initialCheckTimeout = setTimeout(
-      runInitialCheckAndStartInterval,
-      500
-    ); // Delay of 500ms
+    // Delay the very first check slightly so the app paints first.
+    timerRef.current = setTimeout(loop, 500);
 
-    // Clean up BOTH the timeout and the interval on unmount
+    // Re-check immediately when connectivity changes or the tab comes back.
+    const recheck = () => {
+      clearTimeout(timerRef.current);
+      loop();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") recheck();
+    };
+    window.addEventListener("online", recheck);
+    window.addEventListener("offline", recheck);
+    document.addEventListener("visibilitychange", onVisibility);
+
     return () => {
-      clearTimeout(initialCheckTimeout); // Clear the initial delay timer
-      clearInterval(intervalRef.current); // Clear the interval timer
+      cancelled = true;
+      clearTimeout(timerRef.current);
+      window.removeEventListener("online", recheck);
+      window.removeEventListener("offline", recheck);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, []); // Run this effect only once on mount
+  }, [checkServerStatus]);
 
-  // --- Browser Online/Offline Event Listener ---
-  useEffect(() => {
-    const handleBrowserStatusChange = () => {
-      console.log(
-        `Browser reported ${
-          navigator.onLine ? "online" : "offline"
-        }. Triggering check.`
-      );
-      checkServerStatus();
-    };
-
-    window.addEventListener("online", handleBrowserStatusChange);
-    window.addEventListener("offline", handleBrowserStatusChange);
-
-    // Clean up: Remove listeners when the component unmounts
-    return () => {
-      window.removeEventListener("online", handleBrowserStatusChange);
-      window.removeEventListener("offline", handleBrowserStatusChange);
-    };
-    // Run this effect only once on mount
-  }, []); // Empty dependency array means it runs only once
-
-  /* Compute the boolean reachability status based on the detailed status
-     Only ONLINE is considered truly reachable for immediate actions */
+  // Only ONLINE is considered truly reachable for immediate actions
   const isReachable = networkStatus === STATUS.ONLINE;
 
-  // Value provided to consuming components
-  const contextValue = {
-    networkStatus: networkStatus,
-    isReachable: isReachable,
-    STATUS: STATUS, // Expose statuses for convenience
-  };
-
   return (
-    <NetworkStatusContext.Provider value={contextValue}>
+    <NetworkStatusContext.Provider
+      value={{ networkStatus, isReachable, STATUS }}
+    >
       {children}
     </NetworkStatusContext.Provider>
   );
 };
 
 // Custom hook for easy access
-export const useNetworkStatus = () => {
-  return useContext(NetworkStatusContext);
-};
+// eslint-disable-next-line react-refresh/only-export-components -- hook and provider belong together
+export const useNetworkStatus = () => useContext(NetworkStatusContext);
