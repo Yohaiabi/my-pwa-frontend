@@ -1,13 +1,29 @@
-import React, { useState, useRef, useEffect } from "react"; // Added useEffect for cleanup
-import axios from "axios";
+import { useState, useRef, useEffect } from "react";
+import { authApi, getErrorMessage } from "../api";
 import "./Auth.css";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
-
-// --- Email regex for client-side validation ---
+// --- Email regex for client-side validation (same rule as the server) ---
 const emailRegex = /^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-]{2,}$/;
 
-function Auth({ onLoginSuccess, isReachable, isServerWaking }) {
+// Pure validators: return the error text, or "" when valid.
+// Keeping them pure lets submit handlers use the result immediately instead
+// of reading state that only updates on the next render.
+const getEmailError = (value) => {
+  if (!value) return "Email is required.";
+  if (!emailRegex.test(value)) return "Invalid email format.";
+  return "";
+};
+
+const getPasswordError = (value) => {
+  if (!value) return "Password is required.";
+  if (value.length < 8) return "Password must be at least 8 characters long.";
+  if (!/\d/.test(value) || !/[a-zA-Z]/.test(value)) {
+    return "Password must contain both letters and numbers.";
+  }
+  return "";
+};
+
+function Auth({ onLoginSuccess, isReachable, isServerWaking, notice }) {
   // State for the form inputs
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -27,11 +43,10 @@ function Auth({ onLoginSuccess, isReachable, isServerWaking }) {
 
   // --- Cleanup effect for timers ---
   useEffect(() => {
-    // This function runs when the component unmounts
     return () => {
       clearTimeout(coldStartTimer.current);
     };
-  }, []); // Empty dependency array means it runs only on unmount
+  }, []);
 
   // Function to clear messages
   const clearMessages = () => {
@@ -41,137 +56,65 @@ function Auth({ onLoginSuccess, isReachable, isServerWaking }) {
     setPasswordError("");
   };
 
-  // --- Email Validation Function ---
-  const validateEmail = (value) => {
-    if (!value) {
-      setEmailError("Email is required."); // Error if empty
-    } else if (!emailRegex.test(value)) {
-      setEmailError("Invalid email format."); // Error if format is wrong
-    } else {
-      setEmailError(""); // Clear error if valid
-    }
+  // Runs both validators, shows their messages, and reports whether the form is valid.
+  const validateForm = () => {
+    const emailMsg = getEmailError(email);
+    const passwordMsg = getPasswordError(password);
+    setEmailError(emailMsg);
+    setPasswordError(passwordMsg);
+    return !emailMsg && !passwordMsg;
   };
 
-  // --- Password Validation Function ---
-  const validatePassword = (value) => {
-    if (!value) {
-      setPasswordError("Password is required.");
-    } else if (value.length < 8) {
-      setPasswordError("Password must be at least 8 characters long.");
-    } else if (!/\d/.test(value) || !/[a-zA-Z]/.test(value)) {
-      // Check if password contains at least one digit (\d) AND one letter ([a-zA-Z])
-      setPasswordError("Password must contain both letters and numbers.");
-    } else {
-      setPasswordError(""); // Clear error if all checks pass
+  // Shared wrapper: reachability check, validation, loading state and cold-start message.
+  const submit = async ({ action, loadingText, onSuccess, failText }) => {
+    if (!isReachable) {
+      setError(`Cannot ${action}. Please check your network connection.`);
+      return;
+    }
+    if (!validateForm()) return;
+
+    clearMessages();
+    setIsLoading(true);
+    setLoadingMessage(loadingText);
+    coldStartTimer.current = setTimeout(() => {
+      setLoadingMessage("Waking up the server, please wait...");
+    }, 3000);
+
+    try {
+      const response =
+        action === "login"
+          ? await authApi.login(email, password)
+          : await authApi.register(email, password);
+      onSuccess(response);
+    } catch (err) {
+      setMessage("");
+      setError(getErrorMessage(err, failText));
+    } finally {
+      clearTimeout(coldStartTimer.current);
+      setIsLoading(false);
     }
   };
 
   // --- Register Function ---
-  const handleRegister = async (e) => {
+  const handleRegister = (e) => {
     e.preventDefault();
-
-    // --- Check reachability first ---
-    if (!isReachable) {
-      setError("Cannot register. Please check your network connection.");
-      return;
-    }
-
-    // --- Validation first ---
-    validateEmail(email);
-    validatePassword(password);
-    if (emailError || passwordError) {
-      return; // Stop if email/password is invalid
-    }
-
-    clearMessages(); // Clear messages
-    setIsLoading(true); // Start loading only if validation passed
-    setLoadingMessage("Registering..."); // Set initial message
-
-    // Start the timer for cold start
-    coldStartTimer.current = setTimeout(() => {
-      setLoadingMessage("Waking up the server, please wait...");
-    }, 3000); // 3 seconds
-
-    try {
-      const response = await axios.post(`${API_BASE_URL}/api/register`, {
-        email: email,
-        password: password,
-      });
-      setError(""); // Clear potential previous error
-      setMessage(response.data.message);
-    } catch (err) {
-      setMessage(""); // Clear potential success message if error occurred
-      if (err.response && err.response.data) {
-        setError(err.response.data.error);
-      } else {
-        /* Assume network or other generic error if no response data
-           Check if the browser thinks it's offline for a more specific message */
-        if (!navigator.onLine) {
-          setError("Registration failed. You seem to be offline.");
-        } else {
-          setError("Registration failed. Please try again later.");
-        }
-      }
-    } finally {
-      clearTimeout(coldStartTimer.current); // Stop the timer
-      setIsLoading(false); // Stop loading regardless of success/fail
-    }
+    submit({
+      action: "register",
+      loadingText: "Registering...",
+      failText: "Registration failed. Please try again later.",
+      onSuccess: (response) => setMessage(response.data.message),
+    });
   };
 
-  // --- Login Function ---
-  const handleLogin = async (e) => {
+  // --- Login Function (form submit, so Enter logs in) ---
+  const handleLogin = (e) => {
     e.preventDefault();
-
-    // --- Check reachability first ---
-    if (!isReachable) {
-      setError("Cannot login. Please check your network connection.");
-      return;
-    }
-
-    // --- Validation first ---
-    validateEmail(email);
-    validatePassword(password);
-    if (emailError || passwordError) {
-      return; // Stop if email/password is invalid
-    }
-    clearMessages(); // Clear messages
-    setIsLoading(true); // Start loading only if validation passed
-    setLoadingMessage("Logging in..."); // Set initial message
-
-    // Start the timer for cold start
-    coldStartTimer.current = setTimeout(() => {
-      setLoadingMessage("Waking up the server, please wait...");
-    }, 3000); // 3 seconds
-
-    try {
-      const response = await axios.post(`${API_BASE_URL}/api/login`, {
-        email: email,
-        password: password,
-      });
-
-      setError(""); // Clear potential previous error before calling success
-      // Call the function from App.jsx to log the user in
-      onLoginSuccess(response.data.access_token);
-      // No need to setIsLoading(false) here on success as component unmounts
-    } catch (err) {
-      setMessage(""); // Clear potential success message if error occurred
-      if (err.response && err.response.data) {
-        setError(err.response.data.error);
-      } else {
-        /* Assume network or other generic error if no response data
-           Check if the browser thinks it's offline for a more specific message */
-        if (!navigator.onLine) {
-          setError("Login failed. You seem to be offline.");
-        } else {
-          setError("Login failed. Please try again later.");
-        }
-      }
-      // Stop loading ONLY if login fails (as component doesn't unmount)
-      setIsLoading(false);
-      clearTimeout(coldStartTimer.current); // Stop the timer
-    }
-    /* Note: We don't set isLoading(false) on SUCCESS,
-       because the component will unmount anyway. */
+    submit({
+      action: "login",
+      loadingText: "Logging in...",
+      failText: "Login failed. Please try again later.",
+      onSuccess: (response) => onLoginSuccess(response.data.access_token),
+    });
   };
 
   // Determine if the form should be disabled
@@ -179,8 +122,10 @@ function Auth({ onLoginSuccess, isReachable, isServerWaking }) {
 
   return (
     <div className="auth-container">
-      <form className="auth-form">
+      <form className="auth-form" onSubmit={handleLogin}>
         <h2>LiftLog Auth</h2>
+
+        {notice && !isLoading && <p className="error-message">{notice}</p>}
 
         <div className="form-group">
           <label htmlFor="email">Email</label>
@@ -190,11 +135,12 @@ function Auth({ onLoginSuccess, isReachable, isServerWaking }) {
             value={email}
             onChange={(e) => {
               setEmail(e.target.value);
-              setError(""); // Clear general error on typing
-              validateEmail(e.target.value);
+              setError("");
+              setEmailError(getEmailError(e.target.value));
             }}
             placeholder="you@example.com"
-            disabled={isDisabled} // Use combined disabled state
+            autoComplete="email"
+            disabled={isDisabled}
           />
           {emailError && <p className="validation-error">{emailError}</p>}
         </div>
@@ -207,38 +153,32 @@ function Auth({ onLoginSuccess, isReachable, isServerWaking }) {
             value={password}
             onChange={(e) => {
               setPassword(e.target.value);
-              setError(""); // Clear general error on typing
-              validatePassword(e.target.value);
+              setError("");
+              setPasswordError(getPasswordError(e.target.value));
             }}
             placeholder="Your password"
-            disabled={isDisabled} // Use combined disabled state
+            autoComplete="current-password"
+            disabled={isDisabled}
           />
           {passwordError && <p className="validation-error">{passwordError}</p>}
         </div>
 
         <div className="button-group">
-          <button
-            type="submit"
-            onClick={handleLogin}
-            disabled={isDisabled} // Use combined disabled state
-          >
-            Login {/* Static text */}
+          <button type="submit" disabled={isDisabled}>
+            Login
           </button>
 
           <button
             type="button"
             onClick={handleRegister}
             className="secondary"
-            disabled={isDisabled} // Use combined disabled state
+            disabled={isDisabled}
           >
-            Register {/* Static text */}
+            Register
           </button>
         </div>
 
-        {/* Display loading, success, or error messages (adjust conditions) */}
-        {/* Show loading message OR server messages */}
         {isLoading && <p className="loading-message">{loadingMessage}</p>}
-        {/* Only show success/error if NOT loading AND NOT waking */}
         {!isLoading && !isServerWaking && message && (
           <p className="success-message">{message}</p>
         )}

@@ -1,11 +1,17 @@
-import { useState } from "react";
-import { Routes, Route, Navigate } from "react-router-dom"; // Import routing components
+import { useState, useEffect } from "react";
+import { Routes, Route, Navigate } from "react-router-dom";
 import "./App.css";
 import Auth from "./components/Auth";
 import Home from "./components/Home";
 import WorkoutPlanPage from "./components/WorkoutPlanPage";
-import ExerciseDetailsPage from "./components/ExerciseDetailsPage"; // Import the new page
+import ExerciseDetailsPage from "./components/ExerciseDetailsPage";
 import { useNetworkStatus } from "./contexts/NetworkStatusContext";
+import {
+  getToken,
+  setToken as storeToken,
+  clearToken,
+  setUnauthorizedHandler,
+} from "./api";
 
 // Banner component - only for OFFLINE state
 const OfflineBanner = () => (
@@ -22,7 +28,9 @@ const WakingBanner = () => (
 );
 
 function App() {
-  const [token, setToken] = useState(localStorage.getItem("token")); // Initialize from localStorage
+  const [token, setToken] = useState(getToken()); // Initialize from localStorage
+  // Shown on the login page after the API rejected an expired/invalid token
+  const [sessionNotice, setSessionNotice] = useState("");
   // Get all needed values from the context
   const { networkStatus, isReachable, STATUS } = useNetworkStatus();
 
@@ -31,13 +39,25 @@ function App() {
   // Variable to check if completely offline
   const isOffline = networkStatus === STATUS.OFFLINE;
 
+  // Any 401 from the API (token expired) logs the user out from one place,
+  // whichever page they were on.
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setToken(null);
+      setSessionNotice("Your session expired. Please log in again.");
+    });
+    return () => setUnauthorizedHandler(null);
+  }, []);
+
   const handleLoginSuccess = (newToken) => {
-    localStorage.setItem("token", newToken);
+    storeToken(newToken);
+    setSessionNotice("");
     setToken(newToken);
   };
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
+    clearToken();
+    setSessionNotice("");
     setToken(null);
     // No reload needed, router will handle the change
   };
@@ -62,6 +82,7 @@ function App() {
                   onLoginSuccess={handleLoginSuccess}
                   isReachable={isReachable}
                   isServerWaking={isServerWaking}
+                  notice={sessionNotice}
                 />
               }
             />
@@ -90,7 +111,6 @@ function App() {
                 />
               }
             />
-            {/* --- New Route for Exercise Details --- */}
             <Route
               path="/plan/:planId/exercise/:exerciseId"
               element={
