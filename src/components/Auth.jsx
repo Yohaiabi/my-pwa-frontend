@@ -1,5 +1,8 @@
 import { useState, useRef, useEffect } from "react";
+import { GoogleLogin } from "@react-oauth/google";
 import { authApi, getErrorMessage } from "../api";
+
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
 import "./Auth.css";
 
 // --- Email regex for client-side validation (same rule as the server) ---
@@ -117,6 +120,30 @@ function Auth({ onLoginSuccess, isReachable, isServerWaking, notice }) {
     });
   };
 
+  // --- Sign in with Google: the button gives us a Google ID token, the API
+  // verifies it and answers with our own JWT, like a normal login.
+  const handleGoogleSuccess = async ({ credential }) => {
+    if (!isReachable) {
+      setError("Cannot sign in. Please check your network connection.");
+      return;
+    }
+    clearMessages();
+    setIsLoading(true);
+    setLoadingMessage("Signing in with Google...");
+    coldStartTimer.current = setTimeout(() => {
+      setLoadingMessage("Waking up the server, please wait...");
+    }, 3000);
+    try {
+      const response = await authApi.google(credential);
+      onLoginSuccess(response.data.access_token);
+    } catch (err) {
+      setError(getErrorMessage(err, "Google sign-in failed. Please try again."));
+    } finally {
+      clearTimeout(coldStartTimer.current);
+      setIsLoading(false);
+    }
+  };
+
   // Determine if the form should be disabled
   const isDisabled = isLoading || isServerWaking || !isReachable;
 
@@ -177,6 +204,22 @@ function Auth({ onLoginSuccess, isReachable, isServerWaking, notice }) {
             Register
           </button>
         </div>
+
+        {GOOGLE_CLIENT_ID && (
+          <>
+            <div className="auth-divider">or</div>
+            <div className="google-button">
+              <GoogleLogin
+                onSuccess={handleGoogleSuccess}
+                onError={() => setError("Google sign-in failed. Please try again.")}
+                theme="filled_black"
+                shape="pill"
+                text="continue_with"
+                width="300"
+              />
+            </div>
+          </>
+        )}
 
         {isLoading && <p className="loading-message">{loadingMessage}</p>}
         {!isLoading && !isServerWaking && message && (

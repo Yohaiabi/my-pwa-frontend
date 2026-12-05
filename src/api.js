@@ -74,6 +74,8 @@ export const authApi = {
   login: (email, password) => api.post("/api/login", { email, password }),
   register: (email, password) =>
     api.post("/api/register", { email, password }),
+  // `credential` is the ID token the Sign in with Google button hands us.
+  google: (credential) => api.post("/api/auth/google", { credential }),
 };
 
 export const plansApi = {
