@@ -144,7 +144,7 @@ function Home({ isReachable, isServerWaking, onLogout }) {
               ) : (
                 workoutPlans.map((plan) => (
                   <li key={plan.id}>
-                    <Link to={`/plan/${plan.id}`} className="plan-link">
+                    <Link to={`/plan/${plan.id}`} className="plan-link" dir="auto">
                       {plan.name}
                     </Link>
                     <button
@@ -163,6 +163,7 @@ function Home({ isReachable, isServerWaking, onLogout }) {
             <form onSubmit={handleAddPlan} className="add-exercise-form">
               <input
                 type="text"
+                dir="auto"
                 value={newPlanName}
                 onChange={(e) => setNewPlanName(e.target.value)}
                 placeholder="New plan name (e.g., 'Workout A')"
