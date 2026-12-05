@@ -5,18 +5,11 @@ import "./index.css";
 import App from "./App.jsx";
 import { NetworkStatusProvider } from "./contexts/NetworkStatusContext"; // Import the Provider
 
-// iOS Safari/Chrome ignore user-scalable=no; block pinch and double-tap zoom here.
+// iOS ignores user-scalable=no; this blocks pinch zoom. Double-tap zoom is
+// handled by `touch-action: manipulation` in index.css. (A touchend-based
+// double-tap guard was tried and swallowed real taps on buttons when the
+// keyboard was closing, so "Save Changes" did nothing on iPhone.)
 document.addEventListener("gesturestart", (e) => e.preventDefault(), { passive: false });
-let lastTouchEnd = 0;
-document.addEventListener(
-  "touchend",
-  (e) => {
-    const now = Date.now();
-    if (now - lastTouchEnd < 300) e.preventDefault();
-    lastTouchEnd = now;
-  },
-  { passive: false },
-);
 
 createRoot(document.getElementById("root")).render(
   // StrictMode should be the outermost wrapper if used
