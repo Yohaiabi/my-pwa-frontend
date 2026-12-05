@@ -1,10 +1,7 @@
 import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
-import axios from "axios";
+import { exercisesApi, getErrorMessage } from "../api";
 import "./ExerciseDetailsPage.css";
-
-// Added API URL
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 function ExerciseDetailsPage({ isReachable, isServerWaking }) {
   const { planId, exerciseId } = useParams();
@@ -22,22 +19,17 @@ function ExerciseDetailsPage({ isReachable, isServerWaking }) {
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState(""); // replaces the form
+  const [error, setError] = useState(""); // shown under the form (save failures)
   const [successMsg, setSuccessMsg] = useState("");
 
   // --- Fetch data on mount ---
   useEffect(() => {
     const fetchExerciseDetails = async () => {
       setIsLoading(true);
-      setError("");
+      setLoadError("");
       try {
-        const token = localStorage.getItem("token");
-        if (!token) throw new Error("User not authenticated");
-
-        const response = await axios.get(
-          `${API_BASE_URL}/api/workout_plans/${planId}/exercises/${exerciseId}`,
-          { headers: { Authorization: `Bearer ${token}` } },
-        );
+        const response = await exercisesApi.get(planId, exerciseId);
 
         // Populate the state with fetched data
         setExerciseName(response.data.name);
@@ -55,13 +47,11 @@ function ExerciseDetailsPage({ isReachable, isServerWaking }) {
         setOriginalData(fetchedData); // Save copy to detect changes
       } catch (err) {
         console.error("Error fetching exercise details:", err);
-        if (
-          err.response &&
-          (err.response.status === 401 || err.response.status === 404)
-        ) {
-          setError("Exercise not found or session expired.");
+        // A 401 is handled globally (api.js logs the user out).
+        if (err.response?.status === 404) {
+          setLoadError("Exercise not found.");
         } else {
-          setError("Failed to load exercise details.");
+          setLoadError(getErrorMessage(err, "Failed to load exercise details."));
         }
       } finally {
         setIsLoading(false);
@@ -71,7 +61,7 @@ function ExerciseDetailsPage({ isReachable, isServerWaking }) {
     if (isReachable || isServerWaking) {
       fetchExerciseDetails();
     } else {
-      setError("Cannot load details. You are offline.");
+      setLoadError("Cannot load details. You are offline.");
       setIsLoading(false);
     }
   }, [planId, exerciseId, isReachable, isServerWaking]);
@@ -130,24 +120,14 @@ function ExerciseDetailsPage({ isReachable, isServerWaking }) {
     };
 
     try {
-      const token = localStorage.getItem("token");
-      if (!token) throw new Error("User not authenticated");
-
-      await axios.put(
-        `${API_BASE_URL}/api/workout_plans/${planId}/exercises/${exerciseId}`,
-        payload,
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
+      await exercisesApi.update(planId, exerciseId, payload);
 
       setSuccessMsg("Changes saved successfully!");
       setOriginalData(formData); // Update original data to match current state (not dirty anymore)
     } catch (err) {
       console.error("Error saving exercise:", err);
-      if (err.response && err.response.status === 401) {
-        setError("Session expired. Please log out and log back in.");
-      } else {
-        setError("Failed to save changes. Please try again.");
-      }
+      // Server-side validation errors (400) carry a readable message.
+      setError(getErrorMessage(err, "Failed to save changes. Please try again."));
     } finally {
       setIsSaving(false);
     }
@@ -156,7 +136,7 @@ function ExerciseDetailsPage({ isReachable, isServerWaking }) {
   return (
     <div className="exercise-details-container">
       <div className="exercise-details-header">
-        <h1>{isLoading ? "Loading..." : error ? "Error" : exerciseName}</h1>
+        <h1>{isLoading ? "Loading..." : loadError ? "Error" : exerciseName}</h1>
         <Link to={`/plan/${planId}`} className="back-button">
           Back &rarr;
         </Link>
@@ -165,8 +145,8 @@ function ExerciseDetailsPage({ isReachable, isServerWaking }) {
       <div className="exercise-form-section">
         {isLoading ? (
           <p>Loading details...</p>
-        ) : error ? (
-          <p className="error-message">{error}</p>
+        ) : loadError ? (
+          <p className="error-message">{loadError}</p>
         ) : (
           <form onSubmit={handleSave} className="exercise-details-form">
             <div className="form-row">
@@ -214,7 +194,7 @@ function ExerciseDetailsPage({ isReachable, isServerWaking }) {
             <div className="form-group">
               <label htmlFor="video_url">
                 Video URL
-                {formData.video_url && (
+                {/^https?:\/\//i.test(formData.video_url) && (
                   <a
                     href={formData.video_url}
                     target="_blank"
@@ -267,6 +247,7 @@ function ExerciseDetailsPage({ isReachable, isServerWaking }) {
               </button>
             </div>
 
+            {error && <p className="error-message">{error}</p>}
             {successMsg && <p className="success-message">{successMsg}</p>}
           </form>
         )}
