@@ -194,7 +194,8 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
     setError("");
     try {
       const response = await exercisesApi.add(planId, newExerciseName.trim());
-      setExercises((prev) => [...prev, response.data]);
+      // Newest first, matching the server's default order.
+      setExercises((prev) => [response.data, ...prev]);
       setNewExerciseName("");
     } catch (err) {
       setError(getErrorMessage(err, "Failed to add exercise."));
