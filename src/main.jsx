@@ -4,6 +4,17 @@ import { BrowserRouter } from "react-router-dom"; // Import the router
 import "./index.css";
 import App from "./App.jsx";
 import { NetworkStatusProvider } from "./contexts/NetworkStatusContext"; // Import the Provider
+import { GoogleOAuthProvider } from "@react-oauth/google";
+
+// Sign in with Google is optional: without VITE_GOOGLE_CLIENT_ID the Google
+// script is not loaded and the login form shows email/password only.
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
+const withGoogle = (node) =>
+  GOOGLE_CLIENT_ID ? (
+    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>{node}</GoogleOAuthProvider>
+  ) : (
+    node
+  );
 
 // iOS ignores user-scalable=no; this blocks pinch zoom. Double-tap zoom is
 // handled by `touch-action: manipulation` in index.css. (A touchend-based
@@ -18,7 +29,7 @@ createRoot(document.getElementById("root")).render(
     <BrowserRouter>
       {/* NetworkStatusProvider wraps the App component */}
       <NetworkStatusProvider>
-        <App />
+        {withGoogle(<App />)}
       </NetworkStatusProvider>
     </BrowserRouter>
   </StrictMode>
