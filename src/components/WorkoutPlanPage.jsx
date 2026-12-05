@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
-import axios from "axios";
+import { plansApi, exercisesApi, getErrorMessage } from "../api";
 import "./WorkoutPlanPage.css";
 
 // --- DND Kit Imports ---
@@ -21,8 +21,6 @@ import {
   useSortable,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 // --- Sortable Item Component ---
 function SortableExerciseItem({
@@ -129,22 +127,14 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
       setIsLoading(true);
       setError("");
       try {
-        const token = localStorage.getItem("token");
-        const headers = { Authorization: `Bearer ${token}` };
-
-        const planResponse = await axios.get(
-          `${API_BASE_URL}/api/workout_plans/${planId}`,
-          { headers },
-        );
+        const [planResponse, exercisesResponse] = await Promise.all([
+          plansApi.get(planId),
+          exercisesApi.list(planId),
+        ]);
         setPlanDetails(planResponse.data);
-
-        const exercisesResponse = await axios.get(
-          `${API_BASE_URL}/api/workout_plans/${planId}/exercises`,
-          { headers },
-        );
         setExercises(exercisesResponse.data);
       } catch (err) {
-        setError("Failed to load plan details.");
+        setError(getErrorMessage(err, "Failed to load plan details."));
       } finally {
         setIsLoading(false);
       }
@@ -177,19 +167,19 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
     const oldIndex = exercises.findIndex((ex) => ex.id === active.id);
     const newIndex = exercises.findIndex((ex) => ex.id === over.id);
 
+    const previousOrder = exercises;
     const newOrder = arrayMove(exercises, oldIndex, newIndex);
-    setExercises(newOrder); // Update UI immediately
+    setExercises(newOrder); // Update UI immediately (optimistic)
 
     try {
-      const token = localStorage.getItem("token");
-      await axios.put(
-        `${API_BASE_URL}/api/workout_plans/${planId}/exercises/reorder`,
-        { exercise_ids: newOrder.map((ex) => ex.id) },
-        { headers: { Authorization: `Bearer ${token}` } },
+      await exercisesApi.reorder(
+        planId,
+        newOrder.map((ex) => ex.id),
       );
     } catch (err) {
       console.error("Failed to save new order", err);
-      setError("Failed to save exercise order.");
+      setExercises(previousOrder); // Revert so the UI matches the server
+      setError(getErrorMessage(err, "Failed to save exercise order."));
     }
   };
 
@@ -203,16 +193,11 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
     setIsProcessing(true);
     setError("");
     try {
-      const token = localStorage.getItem("token");
-      const response = await axios.post(
-        `${API_BASE_URL}/api/workout_plans/${planId}/exercises`,
-        { name: newExerciseName },
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
+      const response = await exercisesApi.add(planId, newExerciseName.trim());
       setExercises((prev) => [...prev, response.data]);
       setNewExerciseName("");
     } catch (err) {
-      setError(err.response?.data?.error || "Failed to add exercise.");
+      setError(getErrorMessage(err, "Failed to add exercise."));
     } finally {
       setIsProcessing(false);
     }
@@ -222,16 +207,11 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
     if (!window.confirm("Remove this exercise?")) return;
     setIsProcessing(true);
     try {
-      const token = localStorage.getItem("token");
-      await axios.delete(
-        `${API_BASE_URL}/api/workout_plans/${planId}/exercises/${exerciseId}`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      );
-      setExercises(exercises.filter((ex) => ex.id !== exerciseId));
+      await exercisesApi.remove(planId, exerciseId);
+      // Functional updater: two quick deletes must not resurrect an item.
+      setExercises((prev) => prev.filter((ex) => ex.id !== exerciseId));
     } catch (err) {
-      setError("Failed to remove exercise.");
+      setError(getErrorMessage(err, "Failed to remove exercise."));
     } finally {
       setIsProcessing(false);
     }
@@ -241,16 +221,10 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
     if (!window.confirm("Clear all exercises?")) return;
     setIsProcessing(true);
     try {
-      const token = localStorage.getItem("token");
-      await axios.delete(
-        `${API_BASE_URL}/api/workout_plans/${planId}/exercises`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      );
+      await exercisesApi.removeAll(planId);
       setExercises([]);
     } catch (err) {
-      setError("Failed to clear.");
+      setError(getErrorMessage(err, "Failed to clear exercises."));
     } finally {
       setIsProcessing(false);
     }
