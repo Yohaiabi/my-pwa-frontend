@@ -1,139 +1,167 @@
-.exercise-details-container {
-  padding: 2rem;
-  max-width: 600px;
-  margin: 0 auto;
+.ex {
+  display: grid;
+  gap: var(--s6);
+  padding: var(--s6) var(--s5) 0;
 }
 
-.exercise-details-header {
-  display: flex;
-  justify-content: space-between;
+.ex-skeleton {
+  height: 220px;
+}
+
+/* ---------- The big plate ---------- */
+
+.ex-weight {
+  display: grid;
+  grid-template-columns: 64px auto 64px;
+  justify-content: center;
   align-items: center;
-  gap: 1rem;
-  border-bottom: 1px solid #555;
-  padding-bottom: 1rem;
-  margin-bottom: 2rem;
+  gap: var(--s4);
+  direction: ltr;
 }
 
-.exercise-details-header h1 {
-  font-size: 1.8em;
+.ex-step {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  background: var(--steel-800);
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  color: var(--chalk);
+  box-shadow: 0 2px 3px rgb(0 0 0 / 0.45);
+  transition: transform 0.12s var(--ease-out), background-color 0.15s;
+}
+
+.ex-step:active:not(:disabled) {
+  transform: scale(0.94);
+  background: var(--steel-700);
+}
+
+.ex-step:disabled {
+  opacity: 0.35;
+}
+
+.ex-step svg {
+  width: 28px;
+  height: 28px;
+}
+
+.ex-plate {
+  position: relative;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: 184px;
+  height: 184px;
+  border-radius: 50%;
+  background: var(--steel-800);
+  box-shadow:
+    inset 0 0 0 10px var(--steel-600),
+    inset 0 0 0 16px #1b1c1f;
+  cursor: text;
+}
+
+/* Cast ribs around the rim: they make the quarter turn visible when a
+   plate goes on or comes off. */
+.ex-plate-ring {
+  position: absolute;
+  inset: 20px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgb(255 255 255 / 0.1) 0 3deg, transparent 3deg 22.5deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 62%, #000 63% 100%);
+  mask: radial-gradient(circle, transparent 0 62%, #000 63% 100%);
+  transform: rotate(var(--turn, 0deg));
+  transition: transform 0.45s var(--ease-out);
+  pointer-events: none;
+}
+
+.ex-plate-input {
+  position: relative;
+  width: 136px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 3.25rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--chalk);
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.ex-plate-input::-webkit-outer-spin-button,
+.ex-plate-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
   margin: 0;
-  text-transform: capitalize;
 }
 
-.exercise-form-section {
-  background-color: #2a2a2a;
-  padding: 1.5rem;
-  border-radius: 8px;
-  border: 1px solid #444;
+.ex-plate-input::placeholder {
+  color: var(--steel-600);
 }
 
-.exercise-details-form {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-
-.form-row {
-  display: flex;
-  gap: 1rem;
-  justify-content: space-between;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  flex-grow: 1;
-}
-
-.form-group label {
-  font-size: 0.9rem;
-  color: #ccc;
-  font-weight: 500;
-}
-
-.form-group input,
-.form-group textarea {
-  padding: 0.8rem;
-  font-size: 1rem;
-  border-radius: 6px;
-  border: 1px solid #555;
-  background-color: #333;
-  color: #fff;
-  font-family: inherit;
-}
-
-.form-group input:focus,
-.form-group textarea:focus {
+.ex-plate-input:focus-visible {
   outline: none;
-  border-color: #646cff;
 }
 
-.form-group textarea {
-  resize: vertical;
+.ex-plate:focus-within {
+  box-shadow:
+    inset 0 0 0 10px var(--tape),
+    inset 0 0 0 16px #1b1c1f;
 }
 
-.save-button {
-  margin-top: 1rem;
-  padding: 0.8rem;
-  font-size: 1rem;
-  font-weight: bold;
-  border: none;
-  border-radius: 6px;
-  background-color: #4caf50; /* Green for save actions */
-  color: white;
-  cursor: pointer;
-  transition: background-color 0.2s;
+.ex-plate .plate-unit {
+  position: relative;
+  font-size: var(--text-sm);
 }
 
-.save-button:hover:not(:disabled) {
-  background-color: #45a049;
+/* ---------- Fields ---------- */
+
+.ex-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s3);
 }
 
-.save-button:disabled {
-  background-color: #555;
-  cursor: not-allowed;
-  color: #888;
+.ex-field {
+  display: grid;
+  gap: var(--s2);
 }
 
-.success-message {
-  color: #4caf50;
-  text-align: center;
-  margin-top: 0.5rem;
-  font-weight: 500;
-}
-.error-message {
-  color: #f44336;
-  text-align: center;
-  margin-top: 0.5rem;
-  font-weight: 500;
+.ex-field label {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--steel-text);
 }
 
-.form-actions {
+.ex-field .field {
+  width: 100%;
+  background: var(--ground-raised);
+}
+
+.ex-video {
   display: flex;
-  gap: 1rem;
-  margin-top: 1rem;
+  gap: var(--s2);
 }
 
-.reset-button {
+.ex-video .btn {
+  padding-inline: var(--s4);
+}
+
+.ex-unit {
+  margin-top: calc(-1 * var(--s3));
+}
+
+.ex-save svg {
+  width: 20px;
+  height: 20px;
+}
+
+.ex-save {
   flex: 1;
-  padding: 0.8rem;
-  font-size: 1rem;
-  font-weight: bold;
-  border: 1px solid #d9534f;
-  border-radius: 6px;
-  background-color: transparent;
-  color: #d9534f;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.reset-button:hover:not(:disabled) {
-  background-color: #d9534f;
-  color: white;
-}
-
-.save-button {
-  flex: 2;
-  margin-top: 0; /* Override old margin */
 }

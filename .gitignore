@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Impeccable working material (sketches, review captures)
+.impeccable/mocks
+.impeccable/review
+.impeccable/questions
+.impeccable/*.local.json
