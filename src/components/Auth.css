@@ -1,111 +1,113 @@
-.auth-container {
-  /* Centering is handled by App.css, we just set the size */
-  width: 90%; /* Take 90% of the screen on mobile */
-  max-width: 400px; /* But not more than 400px on desktop */
+.auth-screen {
+  padding: calc(env(safe-area-inset-top, 0px) + var(--s4)) var(--s6) calc(env(safe-area-inset-bottom, 0px) + var(--s6));
+}
+
+.auth-top {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.auth-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--s8);
+  padding-block: var(--s6);
+}
+
+.auth-brand {
+  display: grid;
+  gap: var(--s2);
+}
+
+.auth-brand h1 {
+  margin-top: var(--s3);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 3.5rem;
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+
+.auth-brand p {
+  color: var(--steel-text);
+  font-size: var(--text-lg);
+  font-weight: 500;
 }
 
 .auth-form {
-  background-color: #2a2a2a; /* Dark gray background */
-  padding: 2.5rem;
-  border-radius: 12px;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
-  width: 100%; /* Fill 100% of the parent (.auth-container) */
-  border: 1px solid #444;
-
-  /* This is the critical fix for the overflow */
-  box-sizing: border-box;
+  display: grid;
+  gap: var(--s4);
 }
 
-.auth-form h2 {
-  text-align: center;
-  margin-top: 0;
-  margin-bottom: 1.5rem;
-  color: #f5f7fa;
+.auth-form .msg {
+  margin: 0;
 }
 
-.form-group {
-  margin-bottom: 1.25rem;
+.auth-field {
+  display: grid;
+  gap: var(--s2);
 }
 
-.form-group label {
-  display: block;
-  margin-bottom: 0.5rem;
-  font-size: 0.9rem;
-  color: #ccc;
+.auth-field label {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--steel-text);
 }
 
-.form-group input {
+.auth-field .field {
   width: 100%;
-  padding: 0.75rem 1rem;
-  font-size: 1rem;
-  border-radius: 8px;
-  border: 1px solid #555;
-  background-color: #333;
-  color: #fff;
-  box-sizing: border-box; /* Ensures padding doesn't break width */
+  background: var(--ground-raised);
 }
 
-.form-group input:focus {
-  outline: none;
-  border-color: #646cff;
-  box-shadow: 0 0 0 2px rgba(100, 108, 255, 0.5);
+/* Emails and passwords are typed left to right in both languages,
+   but the placeholder follows the interface. */
+[dir="rtl"] .auth-field .field::placeholder {
+  direction: rtl;
+  text-align: end;
 }
 
-.button-group {
-  display: flex;
-  gap: 1rem; /* Adds space between buttons */
-  margin-top: 1.5rem;
+.auth-hint {
+  color: var(--danger);
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 
-.button-group button {
-  flex: 1; /* Makes both buttons share the space equally */
-  padding: 0.75rem;
-  font-size: 1rem;
-  font-weight: 500;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background-color 0.2s;
+.auth-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s3);
+  margin-top: var(--s2);
 }
 
-/* Primary button (Login) */
-.button-group button[type="submit"] {
-  background-color: #646cff;
-  color: white;
+.auth-actions .btn {
+  padding-inline: var(--s3);
 }
 
-.button-group button[type="submit"]:hover {
-  background-color: #535bf2;
-}
-
-/* Secondary button (Register) */
-.button-group button.secondary {
-  background-color: #4a4a4a;
-  color: #ddd;
-}
-
-.button-group button.secondary:hover {
-  background-color: #5a5a5a;
-}
-
-/* --- Sign in with Google --- */
 .auth-divider {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  margin: 1.5rem 0 1rem;
-  color: #888;
-  font-size: 0.85rem;
+  gap: var(--s3);
+  color: var(--steel-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 
 .auth-divider::before,
 .auth-divider::after {
   content: "";
   flex: 1;
-  border-top: 1px solid #444;
+  border-top: 1px solid var(--line-strong);
 }
 
 .google-button {
   display: flex;
   justify-content: center;
+  min-height: 44px;
+  color-scheme: light; /* Google's iframe paints a white box under a dark scheme */
+}
+
+.auth-status {
+  min-height: 52px;
 }

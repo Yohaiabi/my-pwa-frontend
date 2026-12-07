@@ -1,234 +1,167 @@
-.plan-page-container {
-  padding: 2rem;
-  max-width: 600px;
-  margin: 0 auto;
+.exercise {
+  position: relative;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
 }
 
-/* Same layout as Home.css */
-.plan-page-header {
+/* The open row is marked the way a lifting platform is: yellow tape. */
+.exercise.is-open {
+  background: var(--ground-raised);
+  --plate-ring: var(--tape);
+}
+
+.exercise.is-open .exercise-index {
+  color: var(--tape);
+}
+
+.exercise.is-dragging {
+  background: var(--steel-800);
+  box-shadow: 0 14px 30px rgb(0 0 0 / 0.55);
+}
+
+.exercise-row {
   display: flex;
-  justify-content: space-between; /* This puts Title left, Button right */
   align-items: center;
-  gap: 1rem;
-  border-bottom: 1px solid #555;
-  padding-bottom: 1rem;
-  margin-bottom: 2rem;
+  padding-inline-end: var(--s2);
 }
 
-.plan-page-header h1 {
-  font-size: 1.8em;
-  margin: 0;
-}
-
-.back-button {
-  /* Same as logout-button */
-  display: inline-block;
-  padding: 0.5rem 1rem;
-  background-color: #555;
-  color: white;
-  text-decoration: none;
-  border-radius: 6px;
-  font-weight: 500;
-  transition: background-color 0.2s ease;
-  white-space: nowrap;
-}
-
-.back-button:hover {
-  background-color: #666;
-}
-
-.plan-details-section {
-  background-color: #2a2a2a;
-  padding: 1.5rem;
-  border-radius: 8px;
-  border: 1px solid #444;
-}
-
-/* --- Exercise List Styling --- */
-.plan-details-section ul {
-  list-style-type: none; /* Remove default bullets */
-  padding: 0;
-  margin: 0 0 20px 0;
-}
-
-.exercise-item {
-  display: flex;
-  flex-direction: column; /* Stack main row and accordion */
-  margin-bottom: 10px;
-  background-color: #333;
-  border-radius: 8px;
-  border: 1px solid #444;
-  overflow: hidden; /* Keep rounded corners when accordion opens */
-}
-
-.exercise-main-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 10px 15px;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-}
-
-.exercise-main-row:hover {
-  background-color: #3a3a3a;
-}
-
-.exercise-name {
-  flex-grow: 1;
-  font-size: 16px;
-  color: #ffffff;
-  user-select: none; /* Prevent text selection on click */
-}
-
-.exercise-actions {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-
-/* New Edit button styling */
-.edit-button {
-  background-color: #646cff;
-  color: white;
-  text-decoration: none;
-  border-radius: 4px;
-  padding: 5px 10px;
-  font-size: 0.9rem;
-  transition: background-color 0.2s ease;
-}
-
-.edit-button:hover {
-  background-color: #535bf2;
-}
-
-.exercise-item .delete-button {
-  flex-shrink: 0;
-  background-color: #d9534f;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  padding: 5px 10px;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-}
-
-.exercise-item .delete-button:hover {
-  background-color: #c9302c;
-}
-
-/* --- Accordion Styling --- */
-.exercise-details-accordion {
-  padding: 12px 15px;
-  background-color: #242424;
-  border-top: 1px solid #444;
-  font-size: 0.95rem;
-  color: #ccc;
-  text-align: left;
-}
-
-.exercise-details-accordion p {
-  margin: 0;
-}
-
-/* --- Add Exercise Form --- */
-.add-exercise-form {
-  display: flex;
-  gap: 0.5rem; /* Space between input and button */
-  margin-top: 1rem; /* Space above the form */
-}
-
-.add-exercise-form input {
-  flex-grow: 1; /* Input takes remaining space */
+.exercise-main {
+  flex: 1;
   min-width: 0;
-  padding: 0.6rem 0.8rem;
-  font-size: 0.9rem;
-  border-radius: 6px;
-  border: 1px solid #555;
-  background-color: #333;
-  color: #fff;
-}
-
-.add-exercise-form button {
-  padding: 0.6rem 1rem;
-  font-size: 0.9rem;
-  border: none;
-  border-radius: 6px;
-  background-color: #646cff;
-  color: white;
-  cursor: pointer;
-  white-space: nowrap; /* Prevent button text from wrapping */
-  flex-shrink: 0;
-}
-
-.add-exercise-form button:hover {
-  background-color: #535bf2;
-}
-
-.header-actions {
-  display: flex;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: 26px 64px minmax(0, 1fr);
   align-items: center;
+  gap: var(--s3);
+  min-height: 88px;
+  padding: var(--s3) var(--s2) var(--s3) var(--s5);
+  padding-inline: var(--s5) var(--s2);
+  background: transparent;
+  border: 0;
+  text-align: start;
 }
 
-.clear-exercises-btn {
-  background-color: transparent;
-  color: #d9534f;
-  border: 1px solid #d9534f;
-  padding: 0.5rem 1rem;
-  border-radius: 6px;
-  font-size: 0.9rem;
-  cursor: pointer;
-  transition: all 0.2s;
+.exercise-main:active {
+  background: rgb(52 54 59 / 0.35);
 }
 
-.clear-exercises-btn:hover:not(:disabled) {
-  background-color: #d9534f;
-  color: white;
+.exercise-index {
+  font-weight: 700;
+  font-size: var(--text-sm);
+  color: var(--steel-text);
 }
 
-.clear-exercises-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  border-color: #555;
-  color: #555;
-}
-
-.drag-handle {
-  cursor: grab;
-  padding: 0 12px;
-  color: #888;
-  font-size: 1.4rem;
-  user-select: none;
-  display: flex;
-  align-items: center;
-  /* Block browser gestures and scroll when interacting with the handle */
-  touch-action: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-}
-
-.drag-handle:active {
-  cursor: grabbing;
-}
-
-.exercise-item.dragging {
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
-  border-color: #646cff;
-  background-color: #444;
-  opacity: 0.9;
-  z-index: 9999;
-}
-
-/* Adjust the main row to fit the handle */
-.exercise-main-row {
-  display: flex;
-  align-items: center;
-  padding: 10px 15px;
-  cursor: pointer;
+.exercise-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
 }
 
 .exercise-name {
-  flex-grow: 1;
-  margin-left: 5px; /* Space from handle */
+  font-weight: 700;
+  font-size: var(--text-lg);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.exercise-sr {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  font-size: var(--text-md);
+}
+
+.exercise-sr-nums {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.exercise-sr-label {
+  color: var(--steel-text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.exercise-grip {
+  touch-action: none;
+  cursor: grab;
+  color: var(--steel-600);
+}
+
+/* ---------- Quick editor ---------- */
+
+.quick {
+  position: relative;
+  display: grid;
+  gap: var(--s4);
+  padding: var(--s2) var(--s5) var(--s4);
+  animation: quick-in 0.28s var(--ease-out);
+}
+
+@keyframes quick-in {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0);
+  }
+}
+
+.quick-steppers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s3);
+}
+
+/* Weight is the number that changes most: it gets the full width. */
+.quick-weight {
+  grid-column: 1 / -1;
+}
+
+.quick-notes {
+  padding: var(--s3) var(--s4);
+  background: var(--ground);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--chalk);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.quick-actions .btn {
+  flex: 1 1 auto;
+  height: 48px;
+  padding-inline: var(--s3);
+  font-size: var(--text-sm);
+}
+
+.quick-actions svg {
+  width: 20px;
+  height: 20px;
+}
+
+.quick-state {
+  position: absolute;
+  inset-block-start: var(--s2);
+  inset-inline-end: var(--s5);
+  min-height: 1.2em;
+  color: var(--steel-text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-align: end;
+}
+
+.quick-actions .quick-remove {
+  flex: 0 0 48px;
+  padding: 0;
 }

@@ -1,162 +1,63 @@
-.home-container {
-  padding: 2rem;
-  width: 100%;
-  max-width: 600px; /* Limit overall width on larger screens */
-  margin: 0 auto; /* Center the container */
-  box-sizing: border-box;
-}
-
-.header {
-  display: flex;
-  justify-content: space-between;
+.home-brand {
+  display: inline-flex;
   align-items: center;
-  margin-bottom: 2rem;
-  border-bottom: 1px solid #555;
-  padding-bottom: 1rem;
+  gap: var(--s2);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--text-lg);
+  letter-spacing: 0.02em;
+  direction: ltr;
 }
 
-.header h1 {
-  margin: 0;
-  font-size: 1.8em;
-}
-
-.logout-button {
-  background-color: #555;
-  color: white;
-  border: none;
-  padding: 0.5rem 1rem;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 0.9em;
-}
-
-.logout-button:hover {
-  background-color: #666;
-}
-
-.exercises-section {
-  background-color: #2a2a2a;
-  padding: 1.5rem;
-  border-radius: 8px;
-  margin-bottom: 2rem;
-  border: 1px solid #444;
-  width: 100%; /* Ensure it takes available width */
-  box-sizing: border-box; /* Include padding in width */
-  overflow-wrap: break-word; /* Force long text (like errors) to wrap */
-  word-wrap: break-word; /* Older equivalent */
-}
-
-.exercises-section h2 {
-  margin-top: 0;
-  margin-bottom: 1rem;
-  border-bottom: 1px solid #555;
-  padding-bottom: 0.5rem;
-}
-
-.exercises-section ul {
-  list-style: none;
-  padding: 0;
-  margin: 0 0 1.5rem 0; /* Space below the list before the form */
-}
-
-.exercises-section li {
+.plan-row {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: 0.5rem 0;
-  border-bottom: 1px solid #444;
+  padding-inline-end: var(--s2);
+  border-bottom: 1px solid var(--line);
 }
 
-.exercises-section li:last-child {
-  border-bottom: none;
-}
-
-.delete-button {
-  background-color: #ff4d4d;
-  color: white;
-  border: none;
-  padding: 0.3rem 0.6rem;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 0.8em;
-  margin-left: 1rem;
-  white-space: nowrap; /* Prevent button text from wrapping */
-}
-
-.delete-button:hover {
-  background-color: #e60000;
-}
-
-/* Add Exercise Form */
-.add-exercise-form {
-  display: flex;
-  gap: 0.5rem; /* Space between input and button */
-  margin-top: 1rem; /* Space above the form */
-}
-
-.add-exercise-form input {
-  flex-grow: 1; /* Input takes remaining space */
-  min-width: 0;
-  padding: 0.6rem 0.8rem;
-  font-size: 0.9rem;
-  border-radius: 6px;
-  border: 1px solid #555;
-  background-color: #333;
-  color: #fff;
-}
-
-.add-exercise-form button {
-  padding: 0.6rem 1rem;
-  font-size: 0.9rem;
-  border: none;
-  border-radius: 6px;
-  background-color: #646cff;
-  color: white;
-  cursor: pointer;
-  white-space: nowrap; /* Prevent button text from wrapping */
-  flex-shrink: 0;
-}
-
-.add-exercise-form button:hover {
-  background-color: #535bf2;
-}
-/* Style for the new plan link */
 .plan-link {
-  color: inherit; /* Use the default text color from the parent */
-  text-decoration: none; /* Remove the underline */
-  flex-grow: 1; /* Make the link fill the available space */
-  padding: 0.25rem; /* Make it slightly easier to tap */
-  border-radius: 4px; /* Optional: small rounding */
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 76px;
+  padding: var(--s3) var(--s2) var(--s3) var(--s5);
+  padding-inline: var(--s5) var(--s2);
+  color: var(--chalk);
 }
 
-.plan-link:hover {
-  text-decoration: underline;
-  background-color: rgba(255, 255, 255, 0.05);
+.plan-link:active {
+  background: var(--ground-raised);
 }
 
-/* Style for the server waking message */
-.waking-message {
-  color: #ffd700;
-  text-align: center;
-  padding: 2rem;
-  font-size: 1.1em;
-  font-weight: 500;
+.plan-link svg {
+  color: var(--steel-600);
 }
 
-.clear-all-button {
-  width: 100%;
-  margin-top: 2rem;
-  padding: 0.8rem;
-  background-color: transparent;
-  color: #ff4d4d;
-  border: 1px solid #ff4d4d;
-  border-radius: 6px;
-  font-weight: bold;
-  cursor: pointer;
-  transition: all 0.2s ease;
+.plan-index {
+  font-weight: 700;
+  font-size: var(--text-sm);
+  color: var(--steel-text);
 }
 
-.clear-all-button:hover:not(:disabled) {
-  background-color: #ff4d4d;
-  color: white;
+.plan-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-xl);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.plan-danger {
+  display: flex;
+  justify-content: center;
+  padding: var(--s8) var(--s5) 0;
+}
+
+.plan-danger .btn {
+  color: var(--danger);
 }
