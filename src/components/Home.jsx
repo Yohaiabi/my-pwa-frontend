@@ -181,7 +181,7 @@ function Home({ isReachable, isServerWaking, onLogout }) {
         <input
           className="field"
           type="text"
-          dir="auto"
+          dir={newPlanName ? "auto" : undefined}
           value={newPlanName}
           onChange={(e) => {
             setNewPlanName(e.target.value);
