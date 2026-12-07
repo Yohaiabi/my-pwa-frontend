@@ -234,7 +234,7 @@ function ExerciseDetailsPage({ isReachable, isServerWaking }) {
                 className="field"
                 id="notes"
                 name="notes"
-                dir="auto"
+                dir={formData.notes ? "auto" : undefined}
                 rows="4"
                 maxLength={2000}
                 placeholder={t("ex.notesPh")}
