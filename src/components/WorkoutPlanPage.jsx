@@ -427,7 +427,7 @@ function WorkoutPlanPage({ isReachable, isServerWaking }) {
         <input
           className="field"
           type="text"
-          dir="auto"
+          dir={newExerciseName ? "auto" : undefined}
           value={newExerciseName}
           onChange={(e) => {
             setNewExerciseName(e.target.value);
