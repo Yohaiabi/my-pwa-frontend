@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
-import "./App.css";
 import Auth from "./components/Auth";
 import Home from "./components/Home";
 import WorkoutPlanPage from "./components/WorkoutPlanPage";
 import ExerciseDetailsPage from "./components/ExerciseDetailsPage";
 import { useNetworkStatus } from "./contexts/NetworkStatusContext";
+import { useI18n } from "./i18n";
 import {
   getToken,
   setToken as storeToken,
@@ -13,24 +13,36 @@ import {
   setUnauthorizedHandler,
 } from "./api";
 
-// Banner component - only for OFFLINE state
-const OfflineBanner = () => (
-  <div className="offline-overlay">
-    <div className="offline-message">
-      NO CONNECTION: <br /> Please check your internet.
+// Full overlay - only for the OFFLINE state
+const OfflineBanner = () => {
+  const { t } = useI18n();
+  return (
+    <div className="offline-overlay" role="alert">
+      <div className="offline-message">
+        <h2>{t("banner.offline.title")}</h2>
+        <p>{t("banner.offline.body")}</p>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
-// --- Waking Banner Component ---
-const WakingBanner = () => (
-  <div className="waking-banner">Connecting to LiftLog server...</div>
-);
+// Floating notice while the free-tier server cold starts
+const WakingBanner = () => {
+  const { t } = useI18n();
+  return (
+    <div className="waking-banner" role="status">
+      <div>
+        <span className="waking-dot" />
+        {t("banner.waking")}
+      </div>
+    </div>
+  );
+};
 
 function App() {
   const [token, setToken] = useState(getToken()); // Initialize from localStorage
   // Shown on the login page after the API rejected an expired/invalid token
-  const [sessionNotice, setSessionNotice] = useState("");
+  const [sessionNotice, setSessionNotice] = useState(false);
   // Get all needed values from the context
   const { networkStatus, isReachable, STATUS } = useNetworkStatus();
 
@@ -44,20 +56,20 @@ function App() {
   useEffect(() => {
     setUnauthorizedHandler(() => {
       setToken(null);
-      setSessionNotice("Your session expired. Please log in again.");
+      setSessionNotice(true);
     });
     return () => setUnauthorizedHandler(null);
   }, []);
 
   const handleLoginSuccess = (newToken) => {
     storeToken(newToken);
-    setSessionNotice("");
+    setSessionNotice(false);
     setToken(newToken);
   };
 
   const handleLogout = () => {
     clearToken();
-    setSessionNotice("");
+    setSessionNotice(false);
     setToken(null);
     // No reload needed, router will handle the change
   };

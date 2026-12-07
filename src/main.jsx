@@ -1,10 +1,18 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom"; // Import the router
+// Self-hosted fonts, Latin subset only (Hebrew comes from Heebo in index.css).
+import "@fontsource/barlow/latin-500.css";
+import "@fontsource/barlow/latin-600.css";
+import "@fontsource/barlow/latin-700.css";
+import "@fontsource/barlow-semi-condensed/latin-700.css";
+import "@fontsource/barlow-semi-condensed/latin-800.css";
 import "./index.css";
 import App from "./App.jsx";
 import { NetworkStatusProvider } from "./contexts/NetworkStatusContext"; // Import the Provider
 import { GoogleOAuthProvider } from "@react-oauth/google";
+import { I18nProvider } from "./i18n";
+import { ConfirmProvider } from "./ui/Confirm";
 
 // Sign in with Google is optional: without VITE_GOOGLE_CLIENT_ID the Google
 // script is not loaded and the login form shows email/password only.
@@ -29,7 +37,9 @@ createRoot(document.getElementById("root")).render(
     <BrowserRouter>
       {/* NetworkStatusProvider wraps the App component */}
       <NetworkStatusProvider>
-        {withGoogle(<App />)}
+        <I18nProvider>
+          <ConfirmProvider>{withGoogle(<App />)}</ConfirmProvider>
+        </I18nProvider>
       </NetworkStatusProvider>
     </BrowserRouter>
   </StrictMode>
