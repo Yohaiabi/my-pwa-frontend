@@ -1,15 +1,17 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { plansApi, getErrorMessage } from "../api";
+import { useI18n } from "../i18n";
+import LangToggle from "../ui/LangToggle";
+import { useConfirm } from "../ui/Confirm";
+import { ChevronForward, LogOut, Trash, Logo } from "../ui/icons";
 import "./Home.css";
 
-// Pass onLogout from App.jsx
 function Home({ isReachable, isServerWaking, onLogout }) {
-  // --- State for loading/error ---
+  const { t } = useI18n();
+  const confirm = useConfirm();
   const [error, setError] = useState("");
-  const [isLoading, setIsLoading] = useState(true); // Start in loading state
-
-  // --- State for workout plans ---
+  const [isLoading, setIsLoading] = useState(true);
   const [workoutPlans, setWorkoutPlans] = useState([]);
   const [newPlanName, setNewPlanName] = useState("");
 
@@ -24,9 +26,7 @@ function Home({ isReachable, isServerWaking, onLogout }) {
       } catch (err) {
         // A 401 is handled globally (api.js logs the user out).
         console.error("Error fetching workout plans:", err);
-        setError(
-          getErrorMessage(err, "Failed to load workout plans. Please try again."),
-        );
+        setError(getErrorMessage(err, t("home.err.load")));
       } finally {
         setIsLoading(false);
       }
@@ -36,40 +36,35 @@ function Home({ isReachable, isServerWaking, onLogout }) {
     if (isReachable || isServerWaking) {
       fetchWorkoutPlans();
     } else {
-      setError("Cannot load plans. You are offline.");
+      setError(t("home.err.offline"));
       setIsLoading(false);
     }
-  }, [isReachable, isServerWaking]); // Re-run if reachability changes
+    // `t` is left out on purpose: switching language must not refetch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isReachable, isServerWaking]);
 
-  // --- Function to handle Deleting all workout plans ---
   const handleDeleteAllPlans = async () => {
-    if (
-      !window.confirm(
-        "WARNING: Are you sure you want to delete ALL your workout plans? This cannot be undone.",
-      )
-    )
-      return;
-    if (!isReachable) return setError("Server unreachable.");
+    if (!(await confirm(t("home.confirmDeleteAll"), t("common.delete")))) return;
+    if (!isReachable) return setError(t("home.err.unreachable"));
 
     setError("");
     try {
       await plansApi.removeAll();
       setWorkoutPlans([]);
     } catch (err) {
-      setError(getErrorMessage(err, "Failed to delete all plans."));
+      setError(getErrorMessage(err, t("home.err.deleteAll")));
     }
   };
 
-  // --- Function to handle adding a new workout plan ---
   const handleAddPlan = async (e) => {
     e.preventDefault();
 
     if (!isReachable) {
-      setError("Cannot add plan while offline or server is waking up.");
+      setError(t("home.err.unreachable"));
       return;
     }
     if (!newPlanName.trim()) {
-      setError("Plan name cannot be empty.");
+      setError(t("home.err.nameRequired"));
       return;
     }
 
@@ -81,26 +76,21 @@ function Home({ isReachable, isServerWaking, onLogout }) {
       setNewPlanName("");
     } catch (err) {
       console.error("Error adding plan:", err);
-      setError(getErrorMessage(err, "Failed to add plan. Please try again."));
+      setError(getErrorMessage(err, t("home.err.add")));
     }
   };
 
-  // --- Function to handle deleting a workout plan ---
   const handleDeletePlan = async (planId) => {
-    if (!window.confirm("Are you sure you want to delete this plan?")) {
-      return;
-    }
+    if (!(await confirm(t("home.confirmDelete"), t("common.delete")))) return;
     if (!isReachable) {
-      setError("Cannot delete plan while offline or server is waking up.");
+      setError(t("home.err.unreachable"));
       return;
     }
 
     setError("");
     // Functional updater: two quick deletes must not resurrect a plan.
     const removeFromList = () =>
-      setWorkoutPlans((prevPlans) =>
-        prevPlans.filter((plan) => plan.id !== planId),
-      );
+      setWorkoutPlans((prevPlans) => prevPlans.filter((plan) => plan.id !== planId));
 
     try {
       await plansApi.remove(planId);
@@ -108,83 +98,105 @@ function Home({ isReachable, isServerWaking, onLogout }) {
     } catch (err) {
       console.error("Error deleting plan:", err);
       if (err.response?.status === 404) {
-        setError("Plan not found or already deleted.");
+        setError(t("home.err.gone"));
         removeFromList(); // Sync UI with the server
       } else {
-        setError(getErrorMessage(err, "Failed to delete plan. Please try again."));
+        setError(getErrorMessage(err, t("home.err.delete")));
       }
     }
   };
 
-  // Determine if the form should be disabled
   const isDisabled = isLoading || isServerWaking || !isReachable;
 
   return (
-    <div className="home-container">
-      <div className="header">
-        <h1>LiftLog Dashboard</h1>
-        <button
-          onClick={onLogout}
-          className="logout-button"
-          disabled={isDisabled}
-        >
-          Logout
-        </button>
-      </div>
-      {/* --- Workout Plans section --- */}
-      <div className="exercises-section">
-        <h2>Your Workout Plans</h2>
+    <div className="screen">
+      <header className="bar">
+        <div className="bar-top">
+          <span className="home-brand">
+            <Logo size={32} />
+            Chalk
+          </span>
+          <div className="bar-tools">
+            <LangToggle />
+            <button type="button" className="icon-btn" onClick={onLogout}
+              aria-label={t("home.logout")} title={t("home.logout")}>
+              <LogOut />
+            </button>
+          </div>
+        </div>
+        <h1 className="bar-title">{t("home.title")}</h1>
+      </header>
+
+      <main className="screen-body">
         {isLoading ? (
-          <p>Loading plans...</p>
+          <div aria-busy="true" aria-label={t("common.loading")}>
+            <div className="skeleton-row" />
+            <div className="skeleton-row" />
+            <div className="skeleton-row" />
+          </div>
         ) : (
           <>
-            <ul>
-              {workoutPlans.length === 0 && !error ? (
-                <p>You haven't added any plans yet.</p>
-              ) : (
-                workoutPlans.map((plan) => (
-                  <li key={plan.id}>
-                    <Link to={`/plan/${plan.id}`} className="plan-link" dir="auto">
-                      {plan.name}
-                    </Link>
-                    <button
-                      onClick={() => handleDeletePlan(plan.id)}
-                      className="delete-button"
-                      disabled={isDisabled}
-                    >
-                      Delete
-                    </button>
-                  </li>
-                ))
-              )}
-            </ul>
-            {error && <p className="error-message">{error}</p>}
+            {workoutPlans.length === 0 && !error && (
+              <div className="empty">
+                <div className="plate" style={{ "--size": "96px", "--ring": "4px" }} aria-hidden="true">
+                  <span className="plate-kg">0</span>
+                </div>
+                <h2>{t("home.empty.title")}</h2>
+                <p>{t("home.empty.body")}</p>
+              </div>
+            )}
 
-            <form onSubmit={handleAddPlan} className="add-exercise-form">
-              <input
-                type="text"
-                dir="auto"
-                value={newPlanName}
-                onChange={(e) => setNewPlanName(e.target.value)}
-                placeholder="New plan name (e.g., 'Workout A')"
-                disabled={isDisabled}
-              />
-              <button type="submit" disabled={isDisabled}>
-                Add Plan
-              </button>
-            </form>
-            {workoutPlans.length > 0 && (
-              <button
-                onClick={handleDeleteAllPlans}
-                className="clear-all-button"
-                disabled={isDisabled}
-              >
-                Delete All Plans
-              </button>
+            <ul className="plan-list">
+              {workoutPlans.map((plan, index) => (
+                <li key={plan.id} className="plan-row">
+                  <Link to={`/plan/${plan.id}`} className="plan-link">
+                    <span className="plan-index num">{String(index + 1).padStart(2, "0")}</span>
+                    <span className="plan-name"><bdi>{plan.name}</bdi></span>
+                    <ChevronForward />
+                  </Link>
+                  <button type="button" className="icon-btn is-danger"
+                    onClick={() => handleDeletePlan(plan.id)} disabled={isDisabled}
+                    aria-label={t("home.deletePlan", { name: plan.name })}>
+                    <Trash />
+                  </button>
+                </li>
+              ))}
+            </ul>
+
+            {error && <p className="msg msg-error msg-toast" role="alert">{error}</p>}
+
+            {workoutPlans.length > 1 && (
+              <div className="plan-danger">
+                <button type="button" className="btn btn-quiet" onClick={handleDeleteAllPlans}
+                  disabled={isDisabled}>
+                  {t("home.deleteAll")}
+                </button>
+              </div>
             )}
           </>
         )}
-      </div>
+      </main>
+
+      <form onSubmit={handleAddPlan} className="dock">
+        <input
+          className="field"
+          type="text"
+          dir="auto"
+          value={newPlanName}
+          onChange={(e) => {
+            setNewPlanName(e.target.value);
+            if (error) setError("");
+          }}
+          placeholder={t("home.addPh")}
+          aria-label={t("home.addPh")}
+          maxLength={100}
+          enterKeyHint="done"
+          disabled={isDisabled}
+        />
+        <button type="submit" className="btn btn-primary" disabled={isDisabled}>
+          {t("home.add")}
+        </button>
+      </form>
     </div>
   );
 }
