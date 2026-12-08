@@ -10,6 +10,7 @@ export default defineConfig({
       registerType: "autoUpdate", // Automatically update the app when a new version is available
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"], // Pre-cache these file types
+        globIgnores: ["og.png"], // link preview image: only crawlers need it
         cleanupOutdatedCaches: true, // Forces the browser to delete old app versions
       },
       manifest: {
